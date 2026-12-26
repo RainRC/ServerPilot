@@ -1,0 +1,95 @@
+import SwiftUI
+
+struct ActionsView: View {
+    let host: Host
+    let controller: ConnectionController
+
+    @State private var pendingAction: ServerAction?
+    @State private var runningAction: ServerAction?
+    @State private var showingCustom = false
+
+    var body: some View {
+        List {
+            ForEach(ServerAction.Kind.allCases, id: \.self) { kind in
+                let actions = host.actions.filter { $0.kind == kind }
+                if !actions.isEmpty {
+                    Section(kind.title) {
+                        ForEach(actions) { action in
+                            Button {
+                                pendingAction = action
+                            } label: {
+                                ActionRow(action: action)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+
+            Section {
+                Button {
+                    showingCustom = true
+                } label: {
+                    Label("运行自定义命令", systemImage: "terminal")
+                }
+            } footer: {
+                Text("命令以 \(host.username)@\(host.hostname) 身份执行。危险操作请先确认。")
+            }
+        }
+        .confirmationDialog(
+            pendingAction.map { "执行「\($0.title)」？" } ?? "确认执行？",
+            isPresented: Binding(
+                get: { pendingAction != nil },
+                set: { if !$0 { pendingAction = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingAction
+        ) { action in
+            Button(
+                action.kind == .normal ? "执行" : "确认执行",
+                role: action.kind == .normal ? nil : .destructive
+            ) {
+                runningAction = action
+                pendingAction = nil
+            }
+            Button("取消", role: .cancel) {
+                pendingAction = nil
+            }
+        } message: { action in
+            Text(action.command)
+        }
+        .sheet(item: $runningAction) { action in
+            ActionRunnerView(action: action, controller: controller)
+        }
+        .sheet(isPresented: $showingCustom) {
+            CustomCommandView(controller: controller)
+        }
+    }
+}
+
+struct ActionRow: View {
+    let action: ServerAction
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: action.symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(action.kind.color)
+                .frame(width: 34, height: 34)
+                .background(action.kind.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(action.title)
+                    .font(.subheadline.weight(.medium))
+                Text(action.subtitle.isEmpty ? action.command : action.subtitle)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+        }
+        .contentShape(Rectangle())
+        .padding(.vertical, 2)
+    }
+}

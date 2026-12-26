@@ -1,0 +1,133 @@
+import SwiftUI
+import UIKit
+
+struct ActionRunnerView: View {
+    let action: ServerAction
+    let controller: ConnectionController
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var result: CommandResult?
+    @State private var errorMessage: String?
+    @State private var isRunning = true
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 8) {
+                        Image(systemName: action.symbol)
+                            .foregroundStyle(action.kind.color)
+                        Text(action.title)
+                            .font(.headline)
+                    }
+
+                    Text(action.command)
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            Color(uiColor: .secondarySystemGroupedBackground),
+                            in: RoundedRectangle(cornerRadius: 12)
+                        )
+
+                    if isRunning {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("正在执行…")
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.top, 8)
+                    }
+
+                    if let errorMessage {
+                        Label(errorMessage, systemImage: "xmark.octagon")
+                            .foregroundStyle(.red)
+                            .font(.footnote)
+                    }
+
+                    if let result {
+                        CommandResultSummary(result: result)
+                        Text(result.combinedOutput.isEmpty ? "（无输出）" : result.combinedOutput)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                            .background(
+                                Color(uiColor: .secondarySystemGroupedBackground),
+                                in: RoundedRectangle(cornerRadius: 12)
+                            )
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("执行结果")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if let result {
+                        Button {
+                            UIPasteboard.general.string = result.combinedOutput
+                        } label: {
+                            Label("复制", systemImage: "doc.on.doc")
+                        }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") {
+                        dismiss()
+                    }
+                }
+            }
+            .interactiveDismissDisabled(isRunning)
+        }
+        .task {
+            await run()
+        }
+    }
+
+    private func run() async {
+        isRunning = true
+        errorMessage = nil
+        result = nil
+        do {
+            result = try await controller.run(action.command, timeout: action.timeout)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isRunning = false
+    }
+}
+
+struct CommandResultSummary: View {
+    let result: CommandResult
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if result.timedOut {
+                Label("超时", systemImage: "clock")
+                    .foregroundStyle(.orange)
+            } else if let code = result.exitCode, code != 0 {
+                Label("退出码 \(code)", systemImage: "xmark.circle")
+                    .foregroundStyle(.red)
+            } else if let code = result.exitCode {
+                Label("退出码 \(code)", systemImage: "checkmark.circle")
+                    .foregroundStyle(.green)
+            } else {
+                Label("未返回退出码", systemImage: "questionmark.circle")
+                    .foregroundStyle(.orange)
+            }
+
+            Spacer()
+
+            Text(String(format: "%.2f s", result.duration))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+            if result.truncated {
+                Text("已截断")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+}
