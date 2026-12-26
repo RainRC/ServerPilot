@@ -66,6 +66,7 @@ enum PrivacySanitizer {
         var result = text
         for match in matches.reversed() {
             let value = ns.substring(with: match.range)
+            if value == "127.0.0.1" || value == "0.0.0.0" { continue }
             guard let octets = MaskedHost.ipv4Octets(value) else { continue }
             if let range = Range(match.range, in: result) {
                 result.replaceSubrange(range, with: "\(octets[0]).xxx.xxx.xxx")

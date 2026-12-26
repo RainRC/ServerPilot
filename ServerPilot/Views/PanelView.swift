@@ -153,10 +153,19 @@ struct PanelView: View {
     }
 
     private func sanitize(_ text: String) -> String {
-        PrivacySanitizer.sanitize(
+        let base = PrivacySanitizer.sanitize(
             text,
             hostname: host.hostname,
             serverHostname: controller.status?.hostname ?? ""
         )
+        return PrivacySanitizer.sanitize(base, hostname: panelHost)
+    }
+
+    private var panelHost: String {
+        if case .customURL(let value) = panel.mode,
+           let host = URL(string: value)?.host {
+            return host
+        }
+        return ""
     }
 }
