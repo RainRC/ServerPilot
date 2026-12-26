@@ -109,7 +109,7 @@ final class ConnectionController {
         do {
             let conn = try await currentConnection()
             let script = ProbeScript.build(host: host)
-            let result = try await conn.exec(script, timeout: 25)
+            let result = try await conn.exec(script, timeout: 35)
             let parsed = ProbeParser.parse(
                 result.stdout,
                 exitCode: result.exitCode,

@@ -357,6 +357,9 @@ struct ServerStatus: Equatable, Sendable {
     }
 
     var diskUsedPercent: Double {
+        if diskPercent > 0 {
+            return min(1, max(0, Double(diskPercent) / 100))
+        }
         guard diskTotalKB > 0 else { return 0 }
         return min(1, max(0, Double(diskUsedKB) / Double(diskTotalKB)))
     }
