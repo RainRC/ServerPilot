@@ -39,5 +39,6 @@ struct PrivacyRevealText: View {
             }
             .accessibilityLabel(revealed ? text : "已隐藏")
             .accessibilityHint("轻点以显示或隐藏")
+            .accessibilityAddTraits(.isButton)
     }
 }
