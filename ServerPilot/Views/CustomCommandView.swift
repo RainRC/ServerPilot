@@ -36,11 +36,9 @@ struct CustomCommandView: View {
 
                 if let errorMessage {
                     Section {
-                        PrivacyRevealText(
-                            text: errorMessage,
-                            font: .footnote
-                        )
-                        .foregroundStyle(.red)
+                        Text(sanitize(errorMessage))
+                            .font(.footnote)
+                            .foregroundStyle(.red)
                     }
                 }
 
@@ -51,11 +49,9 @@ struct CustomCommandView: View {
                             Text("（无输出）")
                                 .font(.caption.monospaced())
                         } else {
-                            PrivacyRevealText(
-                                text: result.combinedOutput,
-                                font: .caption.monospaced()
-                            )
-                            .textSelection(.enabled)
+                            Text(sanitize(result.combinedOutput))
+                                .font(.caption.monospaced())
+                                .textSelection(.enabled)
                         }
                     }
                 }
@@ -85,5 +81,13 @@ struct CustomCommandView: View {
             errorMessage = error.localizedDescription
         }
         isRunning = false
+    }
+
+    private func sanitize(_ text: String) -> String {
+        PrivacySanitizer.sanitize(
+            text,
+            hostname: controller.host.hostname,
+            serverHostname: controller.status?.hostname ?? ""
+        )
     }
 }

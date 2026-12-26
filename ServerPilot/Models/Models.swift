@@ -66,6 +66,7 @@ struct Panel: Identifiable, Codable, Hashable {
     enum Mode: Codable, Hashable {
         case publicPort(port: Int, path: String)
         case tunnel(remotePort: Int, path: String)
+        case customURL(String)
     }
 
     var id: UUID = UUID()
@@ -87,6 +88,8 @@ struct Panel: Identifiable, Codable, Hashable {
         switch mode {
         case .publicPort(_, let path), .tunnel(_, let path):
             return path
+        case .customURL(let value):
+            return URL(string: value)?.path ?? "/"
         }
     }
 
@@ -96,6 +99,8 @@ struct Panel: Identifiable, Codable, Hashable {
             return "公网 :\(port)\(path)"
         case .tunnel(let port, let path):
             return "SSH 隧道 → 127.0.0.1:\(port)\(path)"
+        case .customURL(let value):
+            return "自定义 URL"
         }
     }
 
@@ -112,6 +117,8 @@ struct Panel: Identifiable, Codable, Hashable {
             components.host = "127.0.0.1"
             components.port = localPort
             components.path = path
+        case .customURL(let value):
+            return URL(string: value)
         }
         return components.url
     }
@@ -122,6 +129,22 @@ struct Panel: Identifiable, Codable, Hashable {
             return "http://\(host.hostname):\(port)"
         case .tunnel(let port, _):
             return "SSH 隧道 → 127.0.0.1:\(port)"
+        case .customURL(let value):
+            return value
+        }
+    }
+
+    func maskedSubtitle(host: Host) -> String {
+        switch mode {
+        case .publicPort(let port, _):
+            return "http://\(MaskedHost.mask(host.hostname)):\(port)"
+        case .tunnel(let port, _):
+            return "SSH 隧道 → 127.0.0.1:\(port)"
+        case .customURL(let value):
+            guard let url = URL(string: value), let host = url.host else {
+                return value
+            }
+            return value.replacingOccurrences(of: host, with: MaskedHost.mask(host))
         }
     }
 

@@ -298,6 +298,10 @@ final class TCPForwardHandler: ChannelInboundHandler {
 final class PortForward: @unchecked Sendable {
     let localPort: Int
 
+    var isActive: Bool {
+        serverChannel.isActive
+    }
+
     private let serverChannel: Channel
     private let registry: ForwardRegistry
     private let lock = NSLock()
@@ -312,28 +316,37 @@ final class PortForward: @unchecked Sendable {
     static func start(
         connection: SSHConnection,
         remoteHost: String,
-        remotePort: Int
+        remotePort: Int,
+        localPort: Int = 0
     ) async throws -> PortForward {
         let handler = try await connection.sshHandler()
         let registry = ForwardRegistry()
         let sshEventLoop = connection.eventLoop
 
-        let server = try await ServerBootstrap(group: connection.group)
-            .serverChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
-            .childChannelInitializer { inbound in
-                inbound.eventLoop.makeCompletedFuture {
-                    let forward = TCPForwardHandler(
-                        sshHandler: handler,
-                        sshEventLoop: sshEventLoop,
-                        targetHost: remoteHost,
-                        targetPort: remotePort,
-                        registry: registry
-                    )
-                    try inbound.pipeline.syncOperations.addHandler(forward)
+        func makeBootstrap() -> ServerBootstrap {
+            ServerBootstrap(group: connection.group)
+                .serverChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
+                .childChannelInitializer { inbound in
+                    inbound.eventLoop.makeCompletedFuture {
+                        let forward = TCPForwardHandler(
+                            sshHandler: handler,
+                            sshEventLoop: sshEventLoop,
+                            targetHost: remoteHost,
+                            targetPort: remotePort,
+                            registry: registry
+                        )
+                        try inbound.pipeline.syncOperations.addHandler(forward)
+                    }
                 }
-            }
-            .bind(host: "127.0.0.1", port: 0)
-            .get()
+        }
+
+        let server: Channel
+        do {
+            server = try await makeBootstrap().bind(host: "127.0.0.1", port: localPort).get()
+        } catch {
+            guard localPort != 0 else { throw error }
+            server = try await makeBootstrap().bind(host: "127.0.0.1", port: 0).get()
+        }
 
         guard let address = server.localAddress, let port = address.port, port > 0 else {
             server.close(promise: nil)
@@ -363,7 +376,16 @@ final class PortForward: @unchecked Sendable {
 }
 
 extension SSHConnection {
-    func startForward(remoteHost: String = "127.0.0.1", remotePort: Int) async throws -> PortForward {
-        try await PortForward.start(connection: self, remoteHost: remoteHost, remotePort: remotePort)
+    func startForward(
+        remoteHost: String = "127.0.0.1",
+        remotePort: Int,
+        localPort: Int = 0
+    ) async throws -> PortForward {
+        try await PortForward.start(
+            connection: self,
+            remoteHost: remoteHost,
+            remotePort: remotePort,
+            localPort: localPort
+        )
     }
 }

@@ -89,6 +89,7 @@ struct TerminalTabView: View {
                     HStack {
                         PrivacyRevealText(
                             text: "\(host.username)@\(host.hostname)",
+                            mask: "\(host.username)@\(MaskedHost.mask(host.hostname))",
                             font: .caption.monospaced()
                         )
                             .foregroundStyle(.secondary)
@@ -117,10 +118,8 @@ struct TerminalTabView: View {
                     Text(model.isClosed ? "终端已断开" : "SSH 终端")
                         .font(.headline)
                     if let error = model.errorMessage {
-                        PrivacyRevealText(
-                            text: error,
-                            font: .footnote
-                        )
+                        Text(sanitize(error))
+                            .font(.footnote)
                             .foregroundStyle(.red)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)
@@ -139,5 +138,13 @@ struct TerminalTabView: View {
         .onDisappear {
             Task { await model.close() }
         }
+    }
+
+    private func sanitize(_ text: String) -> String {
+        PrivacySanitizer.sanitize(
+            text,
+            hostname: host.hostname,
+            serverHostname: controller.status?.hostname ?? ""
+        )
     }
 }

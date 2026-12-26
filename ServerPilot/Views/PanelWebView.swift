@@ -24,8 +24,10 @@ final class WebController {
     }
 }
 
+@MainActor
 struct PanelWebView: UIViewRepresentable {
     let url: URL
+    let cacheKey: String
     let controller: WebController
 
     func makeCoordinator() -> Coordinator {
@@ -33,41 +35,50 @@ struct PanelWebView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .default()
-        configuration.allowsInlineMediaPlayback = true
-
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+        let webView = WebViewStore.shared.webView(for: cacheKey)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
-        webView.allowsBackForwardNavigationGestures = true
-        webView.allowsLinkPreview = true
-        webView.isInspectable = true
 
         controller.webView = webView
+        sync(webView)
         context.coordinator.load(url, in: webView)
         return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
+        webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
+        controller.webView = webView
         context.coordinator.load(url, in: webView)
     }
 
     static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+        uiView.navigationDelegate = nil
+        uiView.uiDelegate = nil
         coordinator.controller.webView = nil
+    }
+
+    private func sync(_ webView: WKWebView) {
+        controller.isLoading = webView.isLoading
+        controller.title = webView.title ?? ""
+        controller.canGoBack = webView.canGoBack
+        controller.canGoForward = webView.canGoForward
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         let controller: WebController
-        private var lastLoadedURL: URL?
-
+        private var lastRequestedURL: URL?
         init(controller: WebController) {
             self.controller = controller
         }
 
         func load(_ url: URL, in webView: WKWebView) {
-            guard lastLoadedURL != url else { return }
-            lastLoadedURL = url
+            if webView.url == url {
+                lastRequestedURL = url
+                return
+            }
+            guard lastRequestedURL != url else { return }
+            lastRequestedURL = url
             controller.errorMessage = nil
             controller.isLoading = true
             webView.load(URLRequest(url: url))

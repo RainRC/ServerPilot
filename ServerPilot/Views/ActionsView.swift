@@ -18,7 +18,12 @@ struct ActionsView: View {
                             Button {
                                 pendingAction = action
                             } label: {
-                                ActionRow(action: action)
+                                ActionRow(
+                                    action: action,
+                                    subtitle: sanitize(
+                                        action.subtitle.isEmpty ? action.command : action.subtitle
+                                    )
+                                )
                             }
                             .buttonStyle(.plain)
                         }
@@ -33,7 +38,7 @@ struct ActionsView: View {
                     Label("运行自定义命令", systemImage: "terminal")
                 }
             } footer: {
-                Text("命令以 \(host.username)@\(host.hostname) 身份执行。危险操作请先确认。")
+                Text("命令以 \(host.username)@\(MaskedHost.mask(host.hostname)) 身份执行。危险操作请先确认。")
             }
         }
         .confirmationDialog(
@@ -56,7 +61,7 @@ struct ActionsView: View {
                 pendingAction = nil
             }
         } message: { action in
-            Text(action.command)
+            Text(sanitize(action.command))
         }
         .sheet(item: $runningAction) { action in
             ActionRunnerView(action: action, controller: controller)
@@ -65,10 +70,19 @@ struct ActionsView: View {
             CustomCommandView(controller: controller)
         }
     }
+
+    private func sanitize(_ text: String) -> String {
+        PrivacySanitizer.sanitize(
+            text,
+            hostname: host.hostname,
+            serverHostname: controller.status?.hostname ?? ""
+        )
+    }
 }
 
 struct ActionRow: View {
     let action: ServerAction
+    let subtitle: String
 
     var body: some View {
         HStack(spacing: 12) {
@@ -81,7 +95,7 @@ struct ActionRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(action.title)
                     .font(.subheadline.weight(.medium))
-                Text(action.subtitle.isEmpty ? action.command : action.subtitle)
+                Text(subtitle)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

@@ -7,7 +7,6 @@ struct PanelView: View {
     let controller: ConnectionController
 
     @State private var url: URL?
-    @State private var forward: PortForward?
     @State private var errorMessage: String?
     @State private var attempt = 0
     @State private var web = WebController()
@@ -15,7 +14,11 @@ struct PanelView: View {
     var body: some View {
         Group {
             if let url {
-                PanelWebView(url: url, controller: web)
+                PanelWebView(
+                    url: url,
+                    cacheKey: "\(host.id.uuidString)-\(panel.id.uuidString)",
+                    controller: web
+                )
                     .overlay(alignment: .top) {
                         if web.isLoading {
                             ProgressView()
@@ -34,10 +37,8 @@ struct PanelView: View {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.largeTitle)
                         .foregroundStyle(.orange)
-                    PrivacyRevealText(
-                        text: errorMessage,
-                        font: .footnote
-                    )
+                    Text(sanitize(errorMessage))
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                     Button("重试") {
@@ -94,10 +95,6 @@ struct PanelView: View {
         .task(id: attempt) {
             await prepare()
         }
-        .onDisappear {
-            forward?.stop()
-            forward = nil
-        }
     }
 
     private func prepare() async {
@@ -114,24 +111,26 @@ struct PanelView: View {
 
         case .tunnel:
             url = nil
-            forward?.stop()
-            forward = nil
 
             do {
                 let newForward = try await controller.startForward(remotePort: panel.remotePort ?? 0)
                 if Task.isCancelled {
-                    newForward.stop()
                     return
                 }
                 guard let target = panel.url(host: host, localPort: newForward.localPort) else {
-                    newForward.stop()
                     errorMessage = "无法生成隧道地址。"
                     return
                 }
-                forward = newForward
                 url = target
             } catch {
                 errorMessage = error.localizedDescription
+            }
+
+        case .customURL:
+            if let target = panel.url(host: host, localPort: nil) {
+                url = target
+            } else {
+                errorMessage = "自定义 URL 无效，请编辑面板。"
             }
         }
     }
@@ -141,18 +140,23 @@ struct PanelView: View {
             Image(systemName: "wifi.exclamationmark")
                 .font(.largeTitle)
                 .foregroundStyle(.orange)
-            PrivacyRevealText(
-                text: message,
-                font: .footnote
-            )
+            Text(sanitize(message))
+                .font(.footnote)
                 .multilineTextAlignment(.center)
             Button("重试") {
-                attempt += 1
                 web.reload()
             }
         }
         .padding(24)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
         .padding()
+    }
+
+    private func sanitize(_ text: String) -> String {
+        PrivacySanitizer.sanitize(
+            text,
+            hostname: host.hostname,
+            serverHostname: controller.status?.hostname ?? ""
+        )
     }
 }

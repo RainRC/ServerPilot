@@ -4,6 +4,8 @@ struct RawOutputView: View {
     let title: String
     let output: String
     let stderr: String
+    let hostname: String
+    let serverHostname: String
 
     @Environment(\.dismiss) private var dismiss
 
@@ -14,10 +16,8 @@ struct RawOutputView: View {
                     if !stderr.isEmpty {
                         Text("stderr")
                             .font(.headline)
-                        PrivacyRevealText(
-                            text: stderr,
-                            font: .caption.monospaced()
-                        )
+                        Text(sanitize(stderr))
+                            .font(.caption.monospaced())
                             .textSelection(.enabled)
                     }
                     Text("stdout")
@@ -26,11 +26,9 @@ struct RawOutputView: View {
                         Text("（无输出）")
                             .font(.caption.monospaced())
                     } else {
-                        PrivacyRevealText(
-                            text: output,
-                            font: .caption.monospaced()
-                        )
-                        .textSelection(.enabled)
+                        Text(sanitize(output))
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
                     }
                 }
                 .padding()
@@ -45,5 +43,13 @@ struct RawOutputView: View {
                 }
             }
         }
+    }
+
+    private func sanitize(_ text: String) -> String {
+        PrivacySanitizer.sanitize(
+            text,
+            hostname: hostname,
+            serverHostname: serverHostname
+        )
     }
 }

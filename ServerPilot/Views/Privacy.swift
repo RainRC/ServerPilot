@@ -1,4 +1,87 @@
 import SwiftUI
+import Foundation
+
+/// Partial masking for hostnames and IP addresses.
+/// IPv4 `203.0.113.45` becomes `203.xxx.xxx.xxx`.
+/// Domain names keep the first label and mask the rest.
+enum MaskedHost {
+    static func mask(_ host: String) -> String {
+        let value = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return "***" }
+
+        if let octets = ipv4Octets(value) {
+            return "\(octets[0]).xxx.xxx.xxx"
+        }
+
+        if value.contains(":") {
+            let withoutZone = value.split(separator: "%", maxSplits: 1).first.map { String($0) } ?? value
+            let first = withoutZone.split(separator: ":", omittingEmptySubsequences: false).first.map { String($0) } ?? ""
+            if !first.isEmpty {
+                return "\(first):xxxx:xxxx:xxxx:xxxx:xxxx:xxxx:xxxx"
+            }
+            return "xxxx:xxxx:xxxx:xxxx:xxxx:xxxx:xxxx:xxxx"
+        }
+
+        let labels = value.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        if labels.count > 1 {
+            return ([labels[0]] + Array(repeating: "xxx", count: labels.count - 1)).joined(separator: ".")
+        }
+        return "xxx"
+    }
+
+    static func ipv4Octets(_ value: String) -> [Int]? {
+        let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 4 else { return nil }
+        var octets: [Int] = []
+        for part in parts {
+            guard let number = Int(part), (0...255).contains(number) else { return nil }
+            octets.append(number)
+        }
+        return octets
+    }
+}
+
+/// Removes sensitive host details from text that is shown without a reveal step,
+/// such as command output and error messages.
+enum PrivacySanitizer {
+    static func sanitize(_ text: String, hostname: String, serverHostname: String = "") -> String {
+        guard !text.isEmpty else { return text }
+        var result = text
+
+        for value in [hostname, serverHostname] where !value.isEmpty {
+            result = result.replacingOccurrences(of: value, with: MaskedHost.mask(value))
+        }
+
+        result = replaceIPv4(result)
+        result = replaceFingerprints(result)
+        return result
+    }
+
+    private static func replaceIPv4(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b") else {
+            return text
+        }
+        let ns = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        var result = text
+        for match in matches.reversed() {
+            let value = ns.substring(with: match.range)
+            guard let octets = MaskedHost.ipv4Octets(value) else { continue }
+            if let range = Range(match.range, in: result) {
+                result.replaceSubrange(range, with: "\(octets[0]).xxx.xxx.xxx")
+            }
+        }
+        return result
+    }
+
+    private static func replaceFingerprints(_ text: String) -> String {
+        text.replacingOccurrences(
+            of: "SHA256:[A-Za-z0-9+/=]+",
+            with: "SHA256:******",
+            options: .regularExpression
+        )
+    }
+}
 
 /// A non-interactive masked value. The parent controls `revealed`.
 struct PrivacyText: View {

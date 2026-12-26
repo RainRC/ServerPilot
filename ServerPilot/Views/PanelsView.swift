@@ -4,7 +4,8 @@ struct PanelsView: View {
     let host: Host
     let controller: ConnectionController
 
-    @State private var showingEditor = false
+    @Environment(HostStore.self) private var store
+    @State private var activeSheet: PanelSheet?
 
     var body: some View {
         Group {
@@ -15,7 +16,7 @@ struct PanelsView: View {
                     Text("点右上角「编辑」添加面板。")
                 } actions: {
                     Button("添加面板") {
-                        showingEditor = true
+                        activeSheet = .editor
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -24,6 +25,18 @@ struct PanelsView: View {
                     Section("应用面板") {
                         ForEach(host.panels) { panel in
                             PanelRow(panel: panel, host: host, controller: controller)
+                                .contextMenu {
+                                    Button {
+                                        activeSheet = .edit(panel)
+                                    } label: {
+                                        Label("编辑名称和地址", systemImage: "pencil")
+                                    }
+                                    Button(role: .destructive) {
+                                        delete(panel)
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
+                                    }
+                                }
                         }
                     }
                 }
@@ -32,12 +45,38 @@ struct PanelsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("编辑") {
-                    showingEditor = true
+                    activeSheet = .editor
                 }
             }
         }
-        .sheet(isPresented: $showingEditor) {
-            PanelEditorView(host: host)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .editor:
+                PanelEditorView(host: host)
+            case .edit(let panel):
+                PanelEditSheet(hostID: host.id, panel: panel)
+            }
+        }
+    }
+
+    private func delete(_ panel: Panel) {
+        guard var updated = store.host(id: host.id) else { return }
+        WebViewStore.shared.remove(key: "\(host.id.uuidString)-\(panel.id.uuidString)")
+        updated.panels.removeAll { $0.id == panel.id }
+        store.update(updated)
+    }
+}
+
+enum PanelSheet: Identifiable {
+    case editor
+    case edit(Panel)
+
+    var id: String {
+        switch self {
+        case .editor:
+            return "editor"
+        case .edit(let panel):
+            return "edit-\(panel.id.uuidString)"
         }
     }
 }
@@ -67,6 +106,7 @@ struct PanelRow: View {
                         PrivacyText(
                             text: panel.subtitle(host: host),
                             revealed: revealed,
+                            mask: panel.maskedSubtitle(host: host),
                             font: .caption.monospaced(),
                             lineLimit: 1
                         )
@@ -84,14 +124,16 @@ struct PanelRow: View {
                 .padding(.vertical, 2)
             }
 
-            Button {
-                revealed.toggle()
-            } label: {
-                Image(systemName: revealed ? "eye.slash" : "eye")
-                    .foregroundStyle(.secondary)
+            if !panel.requiresTunnel {
+                Button {
+                    revealed.toggle()
+                } label: {
+                    Image(systemName: revealed ? "eye.slash" : "eye")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(revealed ? "隐藏面板地址" : "显示面板地址")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(revealed ? "隐藏面板地址" : "显示面板地址")
         }
         .onAppear {
             revealed = false

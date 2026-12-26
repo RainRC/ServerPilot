@@ -46,12 +46,9 @@ struct HostHomeView: View {
                 ContentUnavailableView("服务器不存在", systemImage: "questionmark.circle")
             }
         }
-        .navigationTitle("")
+        .navigationTitle(hostName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                PrivacyRevealText(text: hostName, font: .headline, lineLimit: 1)
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -105,6 +102,7 @@ struct HostHomeView: View {
     }
 
     private var hostName: String {
-        store.host(id: hostID)?.name ?? ""
+        let name = store.host(id: hostID)?.name ?? ""
+        return name.isEmpty ? "服务器" : name
     }
 }

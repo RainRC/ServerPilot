@@ -44,16 +44,17 @@ struct StatusDot: View {
 struct Metric: View {
     let title: String
     let value: String
-    var isPrivate: Bool = false
+    var mask: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            if isPrivate {
+            if let mask {
                 PrivacyRevealText(
                     text: value,
+                    mask: mask,
                     font: .callout.weight(.semibold).monospacedDigit(),
                     lineLimit: 2,
                     minimumScaleFactor: 0.8

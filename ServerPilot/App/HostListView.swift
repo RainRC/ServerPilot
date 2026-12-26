@@ -54,6 +54,7 @@ struct HostListView: View {
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button(role: .destructive) {
                                         pool.remove(hostID: host.id)
+                                        WebViewStore.shared.removeAll(forHost: host.id)
                                         store.delete(host)
                                     } label: {
                                         Label("删除", systemImage: "trash")
@@ -172,15 +173,13 @@ struct HostRow: View {
                         .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 11))
 
                     VStack(alignment: .leading, spacing: 3) {
-                        PrivacyText(
-                            text: host.name,
-                            revealed: revealed,
-                            font: .headline,
-                            lineLimit: 1
-                        )
+                        Text(host.name.isEmpty ? "未命名服务器" : host.name)
+                            .font(.headline)
+                            .lineLimit(1)
                         PrivacyText(
                             text: "\(host.username)@\(host.hostname):\(host.port)",
                             revealed: revealed,
+                            mask: "\(host.username)@\(MaskedHost.mask(host.hostname)):\(host.port)",
                             font: .caption.monospaced(),
                             lineLimit: 1
                         )
@@ -198,7 +197,7 @@ struct HostRow: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(revealed ? "隐藏主机信息" : "显示主机信息")
+            .accessibilityLabel(revealed ? "隐藏完整地址" : "显示完整地址")
         }
         .onAppear {
             revealed = false

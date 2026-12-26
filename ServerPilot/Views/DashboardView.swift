@@ -53,7 +53,9 @@ struct DashboardView: View {
             RawOutputView(
                 title: "原始探针输出",
                 output: controller.status?.rawOutput ?? "",
-                stderr: controller.status?.stderr ?? ""
+                stderr: controller.status?.stderr ?? "",
+                hostname: controller.host.hostname,
+                serverHostname: controller.status?.hostname ?? ""
             )
         }
         .task(id: pollingInterval) {
@@ -78,11 +80,15 @@ struct DashboardView: View {
                     Text(stateTitle)
                         .font(.subheadline.weight(.semibold))
                     if let error = controller.lastError, !error.isEmpty {
-                        PrivacyRevealText(
-                            text: error,
-                            font: .caption,
-                            lineLimit: 4
+                        Text(
+                            PrivacySanitizer.sanitize(
+                                error,
+                                hostname: controller.host.hostname,
+                                serverHostname: controller.status?.hostname ?? ""
+                            )
                         )
+                        .font(.caption)
+                        .lineLimit(4)
                         .foregroundStyle(.secondary)
                     }
                     if let fingerprint = controller.hostKeyFingerprint {
@@ -90,6 +96,7 @@ struct DashboardView: View {
                             Text("主机密钥")
                             PrivacyRevealText(
                                 text: fingerprint,
+                                mask: "SHA256:******",
                                 font: .caption2.monospaced(),
                                 lineLimit: 1,
                                 minimumScaleFactor: 0.6
@@ -144,8 +151,12 @@ struct DashboardView: View {
             ) {
                 Metric(title: "运行时间", value: status.uptimeText)
                 Metric(title: "负载", value: status.loadText)
-                Metric(title: "主机名", value: status.hostname.isEmpty ? "—" : status.hostname, isPrivate: true)
-                Metric(title: "内核", value: status.kernel.isEmpty ? "—" : status.kernel, isPrivate: true)
+                Metric(
+                    title: "主机名",
+                    value: status.hostname.isEmpty ? "—" : status.hostname,
+                    mask: status.hostname.isEmpty ? "—" : MaskedHost.mask(status.hostname)
+                )
+                Metric(title: "内核", value: status.kernel.isEmpty ? "—" : status.kernel)
             }
         }
     }

@@ -21,7 +21,7 @@ struct ActionRunnerView: View {
                             .font(.headline)
                     }
 
-                    Text(action.command)
+                    Text(sanitize(action.command))
                         .font(.footnote.monospaced())
                         .textSelection(.enabled)
                         .padding(12)
@@ -43,10 +43,8 @@ struct ActionRunnerView: View {
                     if let errorMessage {
                         HStack(alignment: .top, spacing: 6) {
                             Image(systemName: "xmark.octagon")
-                            PrivacyRevealText(
-                                text: errorMessage,
-                                font: .footnote
-                            )
+                            Text(sanitize(errorMessage))
+                                .font(.footnote)
                         }
                         .foregroundStyle(.red)
                     }
@@ -58,11 +56,9 @@ struct ActionRunnerView: View {
                                 Text("（无输出）")
                                     .font(.caption.monospaced())
                             } else {
-                                PrivacyRevealText(
-                                    text: result.combinedOutput,
-                                    font: .caption.monospaced()
-                                )
-                                .textSelection(.enabled)
+                                Text(sanitize(result.combinedOutput))
+                                    .font(.caption.monospaced())
+                                    .textSelection(.enabled)
                             }
                         }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,6 +106,14 @@ struct ActionRunnerView: View {
             errorMessage = error.localizedDescription
         }
         isRunning = false
+    }
+
+    private func sanitize(_ text: String) -> String {
+        PrivacySanitizer.sanitize(
+            text,
+            hostname: controller.host.hostname,
+            serverHostname: controller.status?.hostname ?? ""
+        )
     }
 }
 

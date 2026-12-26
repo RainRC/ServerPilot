@@ -69,6 +69,11 @@ struct PanelEditorView: View {
             dismiss()
             return
         }
+        let oldIDs = Set(host.panels.map(\.id))
+        let newIDs = Set(panels.map(\.id))
+        for id in oldIDs.subtracting(newIDs) {
+            WebViewStore.shared.remove(key: "\(hostID.uuidString)-\(id.uuidString)")
+        }
         host.panels = panels
         store.update(host)
         dismiss()
@@ -100,16 +105,19 @@ struct PanelFormView: View {
     @Environment(\.dismiss) private var dismiss
 
     @Binding var panel: Panel
+    var onApply: (Panel) -> Void = { _ in }
 
     @State private var title: String
     @State private var symbol: String
     @State private var mode: Mode
     @State private var port: Int
     @State private var path: String
+    @State private var urlString: String
 
     enum Mode: String, CaseIterable, Identifiable {
         case publicPort
         case tunnel
+        case customURL
 
         var id: String { rawValue }
 
@@ -117,12 +125,14 @@ struct PanelFormView: View {
             switch self {
             case .publicPort: return "公网"
             case .tunnel: return "SSH 隧道"
+            case .customURL: return "自定义 URL"
             }
         }
     }
 
-    init(panel: Binding<Panel>) {
+    init(panel: Binding<Panel>, onApply: @escaping (Panel) -> Void = { _ in }) {
         _panel = panel
+        self.onApply = onApply
         let value = panel.wrappedValue
         _title = State(initialValue: value.title)
         _symbol = State(initialValue: value.symbol)
@@ -131,9 +141,15 @@ struct PanelFormView: View {
         case .publicPort(let port, _):
             _mode = State(initialValue: .publicPort)
             _port = State(initialValue: port)
+            _urlString = State(initialValue: "")
         case .tunnel(let port, _):
             _mode = State(initialValue: .tunnel)
             _port = State(initialValue: port)
+            _urlString = State(initialValue: "")
+        case .customURL(let url):
+            _mode = State(initialValue: .customURL)
+            _port = State(initialValue: 80)
+            _urlString = State(initialValue: url)
         }
     }
 
@@ -157,14 +173,47 @@ struct PanelFormView: View {
                         Text(item.title).tag(item)
                     }
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
 
-                TextField("端口", value: $port, format: .number)
-                    .keyboardType(.numberPad)
+                if mode == .customURL {
+                    TextField("URL", text: $urlString)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
 
-                TextField("路径", text: $path)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                    if !isValidURL {
+                        Text("请输入有效的 http/https URL")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
+
+                    Text("例如：http://example.com:8080/panel/")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    TextField("端口", value: $port, format: .number)
+                        .keyboardType(.numberPad)
+
+                    TextField("路径", text: $path)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+
+                    if mode == .publicPort {
+                        Text("使用服务器地址 + 端口 + 路径。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text("地址：http://<服务器地址>:\(port)\(PresetImporter.normalizedPath(path))")
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("通过 SSH 转发到服务器上的 127.0.0.1:端口 + 路径。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text("目标：http://127.0.0.1:\(port)\(PresetImporter.normalizedPath(path))")
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
         }
         .navigationTitle("面板")
@@ -173,10 +222,24 @@ struct PanelFormView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("完成") {
                     apply()
+                    onApply(panel)
                     dismiss()
                 }
+                .disabled(mode == .customURL && !isValidURL)
             }
         }
+    }
+
+    private var isValidURL: Bool {
+        let value = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: value),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty else {
+            return false
+        }
+        return true
     }
 
     private func apply() {
@@ -198,6 +261,44 @@ struct PanelFormView: View {
                 remotePort: min(65535, max(1, port)),
                 path: normalizedPath
             )
+        case .customURL:
+            panel.mode = .customURL(urlString.trimmingCharacters(in: .whitespacesAndNewlines))
         }
+    }
+}
+
+struct PanelEditSheet: View {
+    let hostID: UUID
+
+    @Environment(HostStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var panel: Panel
+
+    init(hostID: UUID, panel: Panel) {
+        self.hostID = hostID
+        _panel = State(initialValue: panel)
+    }
+
+    var body: some View {
+        NavigationStack {
+            PanelFormView(panel: $panel) { edited in
+                save(edited)
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func save(_ edited: Panel) {
+        guard var host = store.host(id: hostID) else { return }
+        if let index = host.panels.firstIndex(where: { $0.id == edited.id }) {
+            host.panels[index] = edited
+        }
+        store.update(host)
     }
 }

@@ -61,6 +61,7 @@ struct PresetPanel: Decodable {
     var mode: String
     var port: Int
     var path: String
+    var url: String
 
     private enum CodingKeys: String, CodingKey {
         case title
@@ -68,6 +69,7 @@ struct PresetPanel: Decodable {
         case mode
         case port
         case path
+        case url
     }
 
     init(from decoder: Decoder) throws {
@@ -77,6 +79,7 @@ struct PresetPanel: Decodable {
         mode = try container.decodeIfPresent(String.self, forKey: .mode) ?? "public"
         port = try container.decodeIfPresent(Int.self, forKey: .port) ?? 80
         path = try container.decodeIfPresent(String.self, forKey: .path) ?? "/"
+        url = try container.decodeIfPresent(String.self, forKey: .url) ?? ""
     }
 }
 
@@ -164,6 +167,12 @@ enum PresetImporter {
                 switch panel.mode.lowercased() {
                 case "tunnel":
                     mode = .tunnel(remotePort: port, path: path)
+                case "url":
+                    if panel.url.isEmpty {
+                        mode = .publicPort(port: port, path: path)
+                    } else {
+                        mode = .customURL(panel.url)
+                    }
                 default:
                     mode = .publicPort(port: port, path: path)
                 }

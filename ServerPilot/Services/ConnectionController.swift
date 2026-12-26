@@ -19,6 +19,7 @@ final class ConnectionController {
     private(set) var hostKeyFingerprint: String?
 
     private var connection: SSHConnection?
+    private var forwards: [String: PortForward] = [:]
     private var generation = 0
     private var connectTask: Task<Void, Never>?
 
@@ -53,6 +54,7 @@ final class ConnectionController {
 
     private func performConnect(generation gen: Int) async {
         guard gen == generation else { return }
+        clearForwards()
         state = .connecting
         lastError = nil
 
@@ -95,6 +97,7 @@ final class ConnectionController {
             await refresh()
         } catch {
             guard gen == generation else { return }
+            clearForwards()
             connection = nil
             state = .failed(error.localizedDescription)
             lastError = error.localizedDescription
@@ -136,6 +139,7 @@ final class ConnectionController {
             lastError = error.localizedDescription
             if case .connected = state {
                 state = .failed(error.localizedDescription)
+                clearForwards()
                 let old = connection
                 connection = nil
                 if let old {
@@ -148,7 +152,17 @@ final class ConnectionController {
 
     func startForward(remotePort: Int, remoteHost: String = "127.0.0.1") async throws -> PortForward {
         let conn = try await currentConnection()
-        return try await conn.startForward(remoteHost: remoteHost, remotePort: remotePort)
+        let key = "\(remoteHost):\(remotePort)"
+        if let existing = forwards[key], existing.isActive {
+            return existing
+        }
+        let forward = try await conn.startForward(
+            remoteHost: remoteHost,
+            remotePort: remotePort,
+            localPort: preferredLocalPort(for: remotePort)
+        )
+        forwards[key] = forward
+        return forward
     }
 
     func openShell(
@@ -167,6 +181,7 @@ final class ConnectionController {
         state = .disconnected
         status = nil
         lastError = nil
+        clearForwards()
         let conn = connection
         connection = nil
         await conn?.close()
@@ -209,8 +224,20 @@ final class ConnectionController {
         connection = nil
         state = .disconnected
         lastError = "连接已断开"
+        clearForwards()
         if let old {
             Task { await old.close() }
         }
+    }
+
+    private func clearForwards() {
+        for forward in forwards.values {
+            forward.stop()
+        }
+        forwards.removeAll()
+    }
+
+    private func preferredLocalPort(for remotePort: Int) -> Int {
+        17000 + (remotePort % 10000)
     }
 }
