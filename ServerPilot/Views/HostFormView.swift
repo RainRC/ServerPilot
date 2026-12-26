@@ -172,6 +172,10 @@ struct HostFormView: View {
         }
 
         pool.invalidate(hostID: host.id)
+        if let original,
+           original.hostname != host.hostname || original.port != host.port {
+            WebViewStore.shared.removeAll(forHost: host.id)
+        }
         dismiss()
     }
 
