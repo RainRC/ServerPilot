@@ -60,7 +60,7 @@ struct DashboardView: View {
             let interval = Int(pollingInterval)
             guard interval > 0 else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(interval))
+                try? await Task.sleep(for: .seconds(Double(interval)))
                 if Task.isCancelled { break }
                 if case .connected = controller.state {
                     await controller.refresh()

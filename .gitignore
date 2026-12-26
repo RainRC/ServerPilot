@@ -8,3 +8,6 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 ServerPilot.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Local presets may contain server addresses or project names.
+*preset*.json
