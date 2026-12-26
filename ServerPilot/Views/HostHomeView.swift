@@ -1,43 +1,57 @@
 import SwiftUI
 
 struct HostHomeView: View {
-    let host: Host
+    let hostID: UUID
 
+    @Environment(HostStore.self) private var store
     @Environment(ConnectionPool.self) private var pool
+
     @State private var controller: ConnectionController?
+    @State private var selectedTab = 0
     @State private var showingDisconnect = false
 
     var body: some View {
         Group {
-            if let controller {
-                TabView {
-                    DashboardView(controller: controller)
-                        .tabItem {
-                            Label("状态", systemImage: "gauge")
-                        }
+            if let host = store.host(id: hostID) {
+                if let controller {
+                    TabView(selection: $selectedTab) {
+                        DashboardView(controller: controller)
+                            .tabItem {
+                                Label("状态", systemImage: "gauge")
+                            }
+                            .tag(0)
 
-                    PanelsView(host: host, controller: controller)
-                        .tabItem {
-                            Label("面板", systemImage: "rectangle.on.rectangle")
-                        }
+                        PanelsView(host: host, controller: controller)
+                            .tabItem {
+                                Label("面板", systemImage: "rectangle.on.rectangle")
+                            }
+                            .tag(1)
 
-                    ActionsView(host: host, controller: controller)
-                        .tabItem {
-                            Label("操作", systemImage: "bolt")
-                        }
+                        ActionsView(host: host, controller: controller)
+                            .tabItem {
+                                Label("操作", systemImage: "bolt")
+                            }
+                            .tag(2)
 
-                    TerminalTabView(host: host, controller: controller)
-                        .tabItem {
-                            Label("终端", systemImage: "terminal")
-                        }
+                        TerminalTabView(host: host, controller: controller)
+                            .tabItem {
+                                Label("终端", systemImage: "terminal")
+                            }
+                            .tag(3)
+                    }
+                } else {
+                    ProgressView("准备连接…")
                 }
             } else {
-                ProgressView("准备连接…")
+                ContentUnavailableView("服务器不存在", systemImage: "questionmark.circle")
             }
         }
-        .navigationTitle(host.name)
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                PrivacyRevealText(text: hostName, font: .headline, lineLimit: 1)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -70,12 +84,27 @@ struct HostHomeView: View {
             Button("取消", role: .cancel) {}
         }
         .onAppear {
+            guard let host = store.host(id: hostID) else { return }
             if controller == nil {
                 controller = pool.controller(for: host)
+            } else {
+                controller?.updateHost(host)
             }
             if let controller {
                 Task { await controller.connectIfNeeded() }
             }
         }
+        .onChange(of: store.host(id: hostID)) { _, newHost in
+            guard let newHost else { return }
+            if controller == nil {
+                controller = pool.controller(for: newHost)
+            } else {
+                controller?.updateHost(newHost)
+            }
+        }
+    }
+
+    private var hostName: String {
+        store.host(id: hostID)?.name ?? ""
     }
 }

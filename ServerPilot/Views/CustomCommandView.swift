@@ -36,18 +36,27 @@ struct CustomCommandView: View {
 
                 if let errorMessage {
                     Section {
-                        Text(errorMessage)
-                            .foregroundStyle(.red)
-                            .font(.footnote)
+                        PrivacyRevealText(
+                            text: errorMessage,
+                            font: .footnote
+                        )
+                        .foregroundStyle(.red)
                     }
                 }
 
                 if let result {
                     Section("结果") {
                         CommandResultSummary(result: result)
-                        Text(result.combinedOutput.isEmpty ? "（无输出）" : result.combinedOutput)
-                            .font(.caption.monospaced())
+                        if result.combinedOutput.isEmpty {
+                            Text("（无输出）")
+                                .font(.caption.monospaced())
+                        } else {
+                            PrivacyRevealText(
+                                text: result.combinedOutput,
+                                font: .caption.monospaced()
+                            )
                             .textSelection(.enabled)
+                        }
                     }
                 }
             }

@@ -44,17 +44,27 @@ struct StatusDot: View {
 struct Metric: View {
     let title: String
     let value: String
+    var isPrivate: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text(value)
-                .font(.callout.weight(.semibold))
-                .monospacedDigit()
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+            if isPrivate {
+                PrivacyRevealText(
+                    text: value,
+                    font: .callout.weight(.semibold).monospacedDigit(),
+                    lineLimit: 2,
+                    minimumScaleFactor: 0.8
+                )
+            } else {
+                Text(value)
+                    .font(.callout.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

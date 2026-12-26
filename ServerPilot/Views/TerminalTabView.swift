@@ -87,8 +87,10 @@ struct TerminalTabView: View {
             if let session = model.session {
                 VStack(spacing: 0) {
                     HStack {
-                        Text("\(host.username)@\(host.hostname)")
-                            .font(.caption.monospaced())
+                        PrivacyRevealText(
+                            text: "\(host.username)@\(host.hostname)",
+                            font: .caption.monospaced()
+                        )
                             .foregroundStyle(.secondary)
                         Spacer()
                         Button("关闭") {
@@ -115,8 +117,10 @@ struct TerminalTabView: View {
                     Text(model.isClosed ? "终端已断开" : "SSH 终端")
                         .font(.headline)
                     if let error = model.errorMessage {
-                        Text(error)
-                            .font(.footnote)
+                        PrivacyRevealText(
+                            text: error,
+                            font: .footnote
+                        )
                             .foregroundStyle(.red)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)

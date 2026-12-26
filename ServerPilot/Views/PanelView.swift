@@ -34,8 +34,10 @@ struct PanelView: View {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.largeTitle)
                         .foregroundStyle(.orange)
-                    Text(errorMessage)
-                        .font(.footnote)
+                    PrivacyRevealText(
+                        text: errorMessage,
+                        font: .footnote
+                    )
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                     Button("重试") {
@@ -139,8 +141,10 @@ struct PanelView: View {
             Image(systemName: "wifi.exclamationmark")
                 .font(.largeTitle)
                 .foregroundStyle(.orange)
-            Text(message)
-                .font(.footnote)
+            PrivacyRevealText(
+                text: message,
+                font: .footnote
+            )
                 .multilineTextAlignment(.center)
             Button("重试") {
                 attempt += 1

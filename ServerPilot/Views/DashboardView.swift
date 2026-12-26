@@ -4,6 +4,7 @@ struct DashboardView: View {
     let controller: ConnectionController
 
     @State private var showingRaw = false
+    @AppStorage("statusPollingInterval") private var pollingInterval: Double = 30
 
     var body: some View {
         ScrollView {
@@ -15,6 +16,7 @@ struct DashboardView: View {
                         warningsCard(status)
                     }
                     overviewCard(status)
+                    cpuCard(status)
                     memoryCard(status)
                     diskCard(status)
                     servicesCard(status)
@@ -54,6 +56,17 @@ struct DashboardView: View {
                 stderr: controller.status?.stderr ?? ""
             )
         }
+        .task(id: pollingInterval) {
+            let interval = Int(pollingInterval)
+            guard interval > 0 else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(interval))
+                if Task.isCancelled { break }
+                if case .connected = controller.state {
+                    await controller.refresh()
+                }
+            }
+        }
     }
 
     private var connectionCard: some View {
@@ -65,17 +78,25 @@ struct DashboardView: View {
                     Text(stateTitle)
                         .font(.subheadline.weight(.semibold))
                     if let error = controller.lastError, !error.isEmpty {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(4)
+                        PrivacyRevealText(
+                            text: error,
+                            font: .caption,
+                            lineLimit: 4
+                        )
+                        .foregroundStyle(.secondary)
                     }
                     if let fingerprint = controller.hostKeyFingerprint {
-                        Text("主机密钥 \(fingerprint)")
+                        HStack(spacing: 4) {
+                            Text("主机密钥")
+                            PrivacyRevealText(
+                                text: fingerprint,
+                                font: .caption2.monospaced(),
+                                lineLimit: 1,
+                                minimumScaleFactor: 0.6
+                            )
+                        }
                             .font(.caption2.monospaced())
                             .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
                     }
                 }
 
@@ -123,9 +144,20 @@ struct DashboardView: View {
             ) {
                 Metric(title: "运行时间", value: status.uptimeText)
                 Metric(title: "负载", value: status.loadText)
-                Metric(title: "主机名", value: status.hostname.isEmpty ? "—" : status.hostname)
-                Metric(title: "内核", value: status.kernel.isEmpty ? "—" : status.kernel)
+                Metric(title: "主机名", value: status.hostname.isEmpty ? "—" : status.hostname, isPrivate: true)
+                Metric(title: "内核", value: status.kernel.isEmpty ? "—" : status.kernel, isPrivate: true)
             }
+        }
+    }
+
+    private func cpuCard(_ status: ServerStatus) -> some View {
+        InfoCard("CPU", systemImage: "cpu") {
+            UsageBar(
+                title: "占用率",
+                detail: String(format: "%.1f%%", status.cpuPercent),
+                fraction: status.cpuPercent / 100,
+                tint: status.cpuPercent > 90 ? .red : .accentColor
+            )
         }
     }
 

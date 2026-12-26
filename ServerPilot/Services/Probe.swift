@@ -11,6 +11,10 @@ enum ProbeScript {
         var script = """
         export LC_ALL=C
         printf 'BEGIN\\n'
+        cpu1=$(awk '/^cpu /{total=0; for(i=2;i<=9;i++) total+=$i; print total, $5+$6}' /proc/stat 2>/dev/null)
+        sleep 0.5
+        cpu2=$(awk '/^cpu /{total=0; for(i=2;i<=9;i++) total+=$i; print total, $5+$6}' /proc/stat 2>/dev/null)
+        printf '%s\\n%s\\n' "$cpu1" "$cpu2" | awk 'NR==1{total1=$1; idle1=$2} NR==2{total2=$1; idle2=$2} END{dt=total2-total1; di=idle2-idle1; if(dt>0){printf "cpu_percent=%.1f\\n", (dt-di)*100/dt} else {printf "cpu_percent=0.0\\n"}}'
         printf 'hostname=%s\\n' "$(hostname 2>/dev/null)"
         printf 'kernel=%s\\n' "$(uname -r 2>/dev/null)"
         awk '{print "uptime_seconds="$1}' /proc/uptime 2>/dev/null
@@ -30,7 +34,7 @@ enum ProbeScript {
           name="$1"; url="$2"
           code="000"
           if command -v curl >/dev/null 2>&1; then
-            code=$(curl -s -o /dev/null -m 4 -w '%{http_code}' "$url" 2>/dev/null || true)
+            code=$(curl -s -o /dev/null -m 2 -w '%{http_code}' "$url" 2>/dev/null || true)
           fi
           [ -z "$code" ] && code="000"
           printf 'check|%s|%s\\n' "$name" "$code"
@@ -41,19 +45,15 @@ enum ProbeScript {
             script += "\n" + checkLines
         }
 
-        if host.profile == .mutsumi {
-            script += """
+        script += """
 
-            if command -v docker >/dev/null 2>&1; then
-              for c in 'astrbot' 'napcat' 'gallery' 'workbuddy2api'; do
-                if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$c"; then
-                  n=$(docker logs --tail 200 "$c" 2>&1 | grep -cE 'database is locked|QueuePool limit' || true)
-                  [ "${n:-0}" -gt 0 ] && printf 'warn|%s|database/QueuePool|%s\\n' "$c" "$n"
-                fi
-              done
-            fi
-            """
-        }
+        if command -v docker >/dev/null 2>&1; then
+          docker ps --format '{{.Names}}' 2>/dev/null | head -n 8 | while read -r c; do
+            n=$(docker logs --tail 200 "$c" 2>&1 | grep -cE 'database is locked|QueuePool limit' || true)
+            [ "${n:-0}" -gt 0 ] && printf 'warn|%s|database/QueuePool|%s\\n' "$c" "$n"
+          done
+        fi
+        """
 
         script += "\nprintf 'END\\n'\n"
         return script
@@ -129,6 +129,8 @@ enum ProbeParser {
                     status.load5 = Double(value) ?? 0
                 case "load15":
                     status.load15 = Double(value) ?? 0
+                case "cpu_percent":
+                    status.cpuPercent = Double(value) ?? 0
                 case "mem_total_kb":
                     status.memTotalKB = Int(value) ?? 0
                 case "mem_free_kb":

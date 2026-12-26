@@ -41,16 +41,30 @@ struct ActionRunnerView: View {
                     }
 
                     if let errorMessage {
-                        Label(errorMessage, systemImage: "xmark.octagon")
-                            .foregroundStyle(.red)
-                            .font(.footnote)
+                        HStack(alignment: .top, spacing: 6) {
+                            Image(systemName: "xmark.octagon")
+                            PrivacyRevealText(
+                                text: errorMessage,
+                                font: .footnote
+                            )
+                        }
+                        .foregroundStyle(.red)
                     }
 
                     if let result {
                         CommandResultSummary(result: result)
-                        Text(result.combinedOutput.isEmpty ? "（无输出）" : result.combinedOutput)
-                            .font(.caption.monospaced())
-                            .textSelection(.enabled)
+                        Group {
+                            if result.combinedOutput.isEmpty {
+                                Text("（无输出）")
+                                    .font(.caption.monospaced())
+                            } else {
+                                PrivacyRevealText(
+                                    text: result.combinedOutput,
+                                    font: .caption.monospaced()
+                                )
+                                .textSelection(.enabled)
+                            }
+                        }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
                             .background(

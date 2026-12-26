@@ -14,15 +14,24 @@ struct RawOutputView: View {
                     if !stderr.isEmpty {
                         Text("stderr")
                             .font(.headline)
-                        Text(stderr)
-                            .font(.caption.monospaced())
+                        PrivacyRevealText(
+                            text: stderr,
+                            font: .caption.monospaced()
+                        )
                             .textSelection(.enabled)
                     }
                     Text("stdout")
                         .font(.headline)
-                    Text(output.isEmpty ? "（无输出）" : output)
-                        .font(.caption.monospaced())
+                    if output.isEmpty {
+                        Text("（无输出）")
+                            .font(.caption.monospaced())
+                    } else {
+                        PrivacyRevealText(
+                            text: output,
+                            font: .caption.monospaced()
+                        )
                         .textSelection(.enabled)
+                    }
                 }
                 .padding()
             }

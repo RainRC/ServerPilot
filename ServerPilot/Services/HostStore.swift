@@ -40,6 +40,32 @@ final class HostStore {
         save()
     }
 
+    /// Merges imported hosts by name + hostname. Existing hosts keep their id,
+    /// auth method and note so Keychain credentials and host-key pins survive.
+    @discardableResult
+    func mergePresetHosts(_ imported: [Host]) -> Int {
+        var count = 0
+        for newHost in imported {
+            if let index = hosts.firstIndex(where: {
+                $0.name == newHost.name && $0.hostname == newHost.hostname
+            }) {
+                var merged = hosts[index]
+                merged.port = newHost.port
+                merged.username = newHost.username
+                merged.services = newHost.services
+                merged.checks = newHost.checks
+                merged.panels = newHost.panels
+                merged.actions = newHost.actions
+                hosts[index] = merged
+            } else {
+                hosts.append(newHost)
+            }
+            count += 1
+        }
+        save()
+        return count
+    }
+
     private func load() {
         guard let data = try? Data(contentsOf: fileURL) else { return }
         do {

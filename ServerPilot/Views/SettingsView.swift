@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(ConnectionPool.self) private var pool
 
     @State private var appKeyPublic = ""
+    @AppStorage("statusPollingInterval") private var pollingInterval: Double = 30
 
     var body: some View {
         NavigationStack {
@@ -21,6 +22,20 @@ struct SettingsView: View {
                     Text("密钥只保存在本机钥匙串。把公钥加入服务器的 ~/.ssh/authorized_keys 后，可在编辑服务器时选择「App 密钥」。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+
+                Section {
+                    Picker("轮询周期", selection: $pollingInterval) {
+                        Text("关闭").tag(0.0)
+                        Text("15 秒").tag(15.0)
+                        Text("30 秒").tag(30.0)
+                        Text("60 秒").tag(60.0)
+                        Text("120 秒").tag(120.0)
+                    }
+                } header: {
+                    Text("状态轮询")
+                } footer: {
+                    Text("仅在状态页可见时轮询；切换到其他标签或进入后台会停止。")
                 }
 
                 Section("连接") {

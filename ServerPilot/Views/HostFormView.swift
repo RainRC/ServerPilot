@@ -75,23 +75,6 @@ struct HostFormView: View {
                     }
                 }
 
-                Section("模板") {
-                    Picker("服务器模板", selection: $draft.profile) {
-                        ForEach(HostProfile.allCases) { profile in
-                            Text(profile.title).tag(profile)
-                        }
-                    }
-                    .onChange(of: draft.profile) { _, _ in
-                        draft.applyProfileTemplate()
-                    }
-
-                    Text(draft.profile.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text("切换模板会重置面板、操作、服务和健康检查。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
             .navigationTitle(original == nil ? "添加服务器" : "编辑服务器")
             .navigationBarTitleDisplayMode(.inline)
