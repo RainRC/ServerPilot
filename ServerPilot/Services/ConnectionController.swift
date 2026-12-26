@@ -68,7 +68,7 @@ final class ConnectionController {
                 credential: credential,
                 expectedFingerprint: expected,
                 onClose: { [weak self] in
-                    Task { @MainActor in
+                    _ = Task { @MainActor in
                         self?.connectionClosed(generation: gen)
                     }
                 }

@@ -24,12 +24,12 @@ final class TerminalModel {
                 cols: 80,
                 rows: 24,
                 onData: { [weak self] data in
-                    Task { @MainActor in
+                    _ = Task { @MainActor in
                         _ = self?.terminalController.feed(data)
                     }
                 },
                 onClose: { [weak self] in
-                    Task { @MainActor in
+                    _ = Task { @MainActor in
                         self?.session = nil
                         self?.isClosed = true
                     }
