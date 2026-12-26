@@ -136,7 +136,11 @@ final class ConnectionController {
             lastError = error.localizedDescription
             if case .connected = state {
                 state = .failed(error.localizedDescription)
+                let old = connection
                 connection = nil
+                if let old {
+                    Task { await old.close() }
+                }
             }
             throw error
         }
@@ -201,8 +205,12 @@ final class ConnectionController {
     private func connectionClosed(generation gen: Int) {
         guard gen == generation else { return }
         guard case .connected = state else { return }
+        let old = connection
         connection = nil
         state = .disconnected
         lastError = "连接已断开"
+        if let old {
+            Task { await old.close() }
+        }
     }
 }

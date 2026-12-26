@@ -87,6 +87,10 @@ final class SSHTerminalSession: @unchecked Sendable {
         self.channel = channel
     }
 
+    deinit {
+        channel.close(promise: nil)
+    }
+
     func write(_ bytes: [UInt8]) {
         guard !bytes.isEmpty else { return }
         var buffer = channel.allocator.buffer(capacity: bytes.count)
