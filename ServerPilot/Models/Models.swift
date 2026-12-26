@@ -158,8 +158,8 @@ struct Panel: Identifiable, Codable, Hashable {
     }
 
     static let mutsumiPanels: [Panel] = [
-        Panel(title: "AstrBot 面板", symbol: "bubble.left.and.bubble.right", mode: .publicPort(port: 6185, path: "/")),
-        Panel(title: "NapCat 面板", symbol: "qrcode", mode: .publicPort(port: 6099, path: "/")),
+        Panel(title: "AstrBot 面板", symbol: "bubble.left.and.bubble.right", mode: .tunnel(remotePort: 6185, path: "/")),
+        Panel(title: "NapCat 面板", symbol: "qrcode", mode: .tunnel(remotePort: 6099, path: "/")),
         Panel(title: "WorkBuddy 面板", symbol: "wand.and.stars", mode: .tunnel(remotePort: 7863, path: "/panel/")),
         Panel(title: "DSH Web", symbol: "sparkles", mode: .tunnel(remotePort: 8188, path: "/")),
         Panel(title: "文档站", symbol: "book", mode: .publicPort(port: 80, path: "/")),

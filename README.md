@@ -8,7 +8,7 @@
 - 状态仪表盘：运行时间、负载、内存/Swap、磁盘、systemd 服务、Docker 容器、本机 HTTP 健康检查、日志告警。
 - 快捷操作：重启 AstrBot / NapCat / 照片墙 / DSH / nginx / mihomo、同步文档站、发布 Pages、重建班级概览等；带确认、超时、退出码和输出。
 - 自定义命令：任意 SSH 命令。
-- 面板：AstrBot、NapCat、WorkBuddy、DSH、文档站、照片墙、班级概览。仅监听 127.0.0.1 的服务通过 App 内本地端口转发访问。
+- 面板：AstrBot、NapCat、WorkBuddy、DSH、文档站、照片墙、班级概览。应用面板通过 App 内本地端口转发访问；文档站/照片墙/班级概览直连 80。
 - 终端：SwiftTerm + SSH shell，支持 PTY 尺寸变化和快捷按键。
 - 所有密码/私钥只存本机钥匙串；App 不保存服务器明文密码到文件。
 
