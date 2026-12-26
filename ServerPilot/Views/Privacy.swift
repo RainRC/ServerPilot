@@ -8,6 +8,9 @@ enum MaskedHost {
     static func mask(_ host: String) -> String {
         let value = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return "***" }
+        if value == "127.0.0.1" || value == "0.0.0.0" || value == "::1" {
+            return value
+        }
 
         if let octets = ipv4Octets(value) {
             return "\(octets[0]).xxx.xxx.xxx"
