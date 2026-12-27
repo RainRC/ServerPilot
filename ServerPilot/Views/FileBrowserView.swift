@@ -159,7 +159,15 @@ private struct FileRow: View {
                         Text(ByteCountFormatter.string(fromByteCount: entry.size, countStyle: .file))
                     }
                     if let modified = entry.modified {
-                        Text(modified, style: .date)
+                        Text(
+                            modified.formatted(
+                                .dateTime
+                                    .year()
+                                    .month()
+                                    .day()
+                                    .locale(LanguageStore.shared.language.locale)
+                            )
+                        )
                     }
                     if let target = entry.linkTarget {
                         Text("→ \(target)")

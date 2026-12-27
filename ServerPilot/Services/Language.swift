@@ -13,6 +13,13 @@ enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
         case .english: return "English"
         }
     }
+
+    var locale: Locale {
+        switch self {
+        case .chinese: return Locale(identifier: "zh_CN")
+        case .english: return Locale(identifier: "en_US")
+        }
+    }
 }
 
 @Observable

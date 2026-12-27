@@ -158,7 +158,15 @@ struct HostListView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(L("概览"))
                 .font(.largeTitle.bold())
-            Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+            Text(
+                Date.now.formatted(
+                    .dateTime
+                        .weekday(.wide)
+                        .month(.abbreviated)
+                        .day()
+                        .locale(LanguageStore.shared.language.locale)
+                )
+            )
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
         }
