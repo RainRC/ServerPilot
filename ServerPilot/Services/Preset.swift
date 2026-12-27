@@ -62,6 +62,7 @@ struct PresetPanel: Decodable {
     var port: Int
     var path: String
     var url: String
+    var tokenCommand: String
 
     private enum CodingKeys: String, CodingKey {
         case title
@@ -70,6 +71,7 @@ struct PresetPanel: Decodable {
         case port
         case path
         case url
+        case tokenCommand
     }
 
     init(from decoder: Decoder) throws {
@@ -80,6 +82,7 @@ struct PresetPanel: Decodable {
         port = try container.decodeIfPresent(Int.self, forKey: .port) ?? 80
         path = try container.decodeIfPresent(String.self, forKey: .path) ?? "/"
         url = try container.decodeIfPresent(String.self, forKey: .url) ?? ""
+        tokenCommand = try container.decodeIfPresent(String.self, forKey: .tokenCommand) ?? ""
     }
 }
 
@@ -120,13 +123,13 @@ enum PresetError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion(let version):
-            return "不支持的预设版本：\(version)。当前支持版本 1。"
+            return L("不支持的预设版本：%d。当前支持版本 1。", version)
         case .invalidHost(let name):
-            return "预设中的服务器信息无效：\(name)。"
+            return L("预设中的服务器信息无效：%@。", name)
         case .notHTTPS:
-            return "预设 URL 必须使用 HTTPS。"
+            return L("预设 URL 必须使用 HTTPS。")
         case .httpStatus(let status):
-            return "下载预设失败，HTTP 状态码：\(status)。"
+            return L("下载预设失败，HTTP 状态码：%d。", status)
         }
     }
 }
@@ -176,7 +179,10 @@ enum PresetImporter {
                 default:
                     mode = .publicPort(port: port, path: path)
                 }
-                return Panel(title: panel.title, symbol: symbol, mode: mode)
+                var newPanel = Panel(title: panel.title, symbol: symbol, mode: mode)
+                let command = panel.tokenCommand.trimmingCharacters(in: .whitespacesAndNewlines)
+                newPanel.tokenCommand = command.isEmpty ? nil : command
+                return newPanel
             }
             host.actions = preset.actions.map { action in
                 let kind: ServerAction.Kind

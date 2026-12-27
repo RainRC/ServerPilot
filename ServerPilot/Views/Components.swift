@@ -117,9 +117,9 @@ extension CheckStatus {
     var label: String {
         switch level {
         case .ok: return "\(code)"
-        case .auth: return "\(code) 需登录"
+        case .auth: return L("%d 需登录", code)
         case .warning: return "\(code)"
-        case .down: return code == 0 ? "无法连接" : "\(code)"
+        case .down: return code == 0 ? L("无法连接") : "\(code)"
         }
     }
 }

@@ -133,8 +133,8 @@ struct PrivacyRevealText: View {
             .onAppear {
                 revealed = false
             }
-            .accessibilityLabel(revealed ? text : "已隐藏")
-            .accessibilityHint("轻点以显示或隐藏")
+            .accessibilityLabel(revealed ? text : L("已隐藏"))
+            .accessibilityHint(L("轻点以显示或隐藏"))
             .accessibilityAddTraits(.isButton)
     }
 }

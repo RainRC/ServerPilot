@@ -10,8 +10,8 @@ enum AuthMethod: String, Codable, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .password: return "密码"
-        case .key: return "App 密钥"
+        case .password: return L("密码")
+        case .key: return L("App 密钥")
         }
     }
 }
@@ -73,6 +73,7 @@ struct Panel: Identifiable, Codable, Hashable {
     var title: String
     var symbol: String
     var mode: Mode
+    var tokenCommand: String? = nil
 
     var requiresTunnel: Bool {
         if case .tunnel = mode { return true }
@@ -101,28 +102,32 @@ struct Panel: Identifiable, Codable, Hashable {
     var modeDescription: String {
         switch mode {
         case .publicPort(let port, _):
-            return "公网 :\(port)\(pathWithoutQuery)"
+            return L("公网") + " :\(port)\(pathWithoutQuery)"
         case .tunnel(let port, _):
-            return "SSH 隧道 → 127.0.0.1:\(port)\(pathWithoutQuery)"
+            return L("SSH 隧道") + " → 127.0.0.1:\(port)\(pathWithoutQuery)"
         case .customURL:
-            return "自定义 URL"
+            return L("自定义 URL")
         }
     }
 
-    func url(host: Host, localPort: Int?) -> URL? {
+    func url(host: Host, localPort: Int?, pathOverride: String? = nil) -> URL? {
         var components = URLComponents()
         components.scheme = "http"
         switch mode {
         case .publicPort(let port, let path):
             components.host = host.hostname
             components.port = port
-            applyPath(path, to: &components)
+            applyPath(pathOverride ?? path, to: &components)
         case .tunnel(_, let path):
             guard let localPort else { return nil }
             components.host = "127.0.0.1"
             components.port = localPort
-            applyPath(path, to: &components)
+            applyPath(pathOverride ?? path, to: &components)
         case .customURL(let value):
+            if let pathOverride, var custom = URLComponents(string: value) {
+                applyPath(pathOverride, to: &custom)
+                return custom.url
+            }
             return URL(string: value)
         }
         return components.url
@@ -133,7 +138,7 @@ struct Panel: Identifiable, Codable, Hashable {
         case .publicPort(let port, _):
             return "http://\(host.hostname):\(port)"
         case .tunnel(let port, _):
-            return "SSH 隧道 → 127.0.0.1:\(port)"
+            return L("SSH 隧道") + " → 127.0.0.1:\(port)"
         case .customURL(let value):
             guard let url = URL(string: value), let host = url.host else {
                 return value
@@ -151,7 +156,7 @@ struct Panel: Identifiable, Codable, Hashable {
         case .publicPort(let port, _):
             return "http://\(MaskedHost.mask(host.hostname)):\(port)"
         case .tunnel(let port, _):
-            return "SSH 隧道 → 127.0.0.1:\(port)"
+            return L("SSH 隧道") + " → 127.0.0.1:\(port)"
         case .customURL(let value):
             guard let url = URL(string: value), let host = url.host else {
                 return value
@@ -188,9 +193,9 @@ struct ServerAction: Identifiable, Codable, Hashable {
 
         var title: String {
             switch self {
-            case .normal: return "只读"
-            case .caution: return "会中断服务"
-            case .danger: return "危险操作"
+            case .normal: return L("只读")
+            case .caution: return L("会中断服务")
+            case .danger: return L("危险操作")
             }
         }
     }
@@ -415,12 +420,12 @@ struct ServerStatus: Equatable, Sendable {
         let hours = (total % 86400) / 3600
         let minutes = (total % 3600) / 60
         if days > 0 {
-            return "\(days) 天 \(hours) 小时"
+            return L("%d 天 %d 小时", days, hours)
         }
         if hours > 0 {
-            return "\(hours) 小时 \(minutes) 分钟"
+            return L("%d 小时 %d 分钟", hours, minutes)
         }
-        return "\(minutes) 分钟"
+        return L("%d 分钟", minutes)
     }
 
     var loadText: String {

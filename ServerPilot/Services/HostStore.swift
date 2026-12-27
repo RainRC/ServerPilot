@@ -71,7 +71,7 @@ final class HostStore {
         do {
             hosts = try JSONDecoder().decode([Host].self, from: data)
         } catch {
-            lastError = "读取服务器列表失败：\(error.localizedDescription)"
+            lastError = L("读取服务器列表失败：%@", error.localizedDescription)
         }
     }
 
@@ -81,7 +81,7 @@ final class HostStore {
             try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
             lastError = nil
         } catch {
-            lastError = "保存服务器列表失败：\(error.localizedDescription)"
+            lastError = L("保存服务器列表失败：%@", error.localizedDescription)
         }
     }
 }

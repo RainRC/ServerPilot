@@ -23,7 +23,7 @@ struct RawOutputView: View {
                     Text("stdout")
                         .font(.headline)
                     if output.isEmpty {
-                        Text("（无输出）")
+                        Text(L("（无输出）"))
                             .font(.caption.monospaced())
                     } else {
                         Text(sanitize(output))
@@ -37,7 +37,7 @@ struct RawOutputView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") {
+                    Button(L("完成")) {
                         dismiss()
                     }
                 }

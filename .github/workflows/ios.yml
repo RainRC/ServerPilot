@@ -57,22 +57,30 @@ jobs:
             DEVELOPMENT_TEAM="" \
             build
 
+      - name: Read version
+        id: version
+        run: |
+          APP="build/Build/Products/Release-iphoneos/ServerPilot.app"
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Package unsigned IPA
         run: |
           APP="build/Build/Products/Release-iphoneos/ServerPilot.app"
           test -d "$APP"
+          VERSION="${{ steps.version.outputs.version }}"
           rm -rf build/ipa
           mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/
           cd build/ipa
-          zip -qry ../ServerPilot-unsigned.ipa Payload
+          zip -qry "../ServerPilot-${VERSION}-unsigned.ipa" Payload
           cd ../..
-          ls -lh build/ServerPilot-unsigned.ipa
+          ls -lh "build/ServerPilot-${VERSION}-unsigned.ipa"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ServerPilot-unsigned-ipa
-          path: build/ServerPilot-unsigned.ipa
+          name: ServerPilot-${{ steps.version.outputs.version }}-unsigned-ipa
+          path: build/ServerPilot-${{ steps.version.outputs.version }}-unsigned.ipa
           if-no-files-found: error
           retention-days: 14

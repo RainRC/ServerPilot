@@ -17,39 +17,39 @@ struct HostHomeView: View {
                     TabView(selection: $selectedTab) {
                         DashboardView(controller: controller)
                             .tabItem {
-                                Label("状态", systemImage: "gauge")
+                                Label(L("状态"), systemImage: "gauge")
                             }
                             .tag(0)
 
                         PanelsView(host: host, controller: controller)
                             .tabItem {
-                                Label("面板", systemImage: "rectangle.on.rectangle")
+                                Label(L("面板"), systemImage: "rectangle.on.rectangle")
                             }
                             .tag(1)
 
                         ActionsView(host: host, controller: controller)
                             .tabItem {
-                                Label("操作", systemImage: "bolt")
+                                Label(L("操作"), systemImage: "bolt")
                             }
                             .tag(2)
 
                         TerminalTabView(host: host, controller: controller)
                             .tabItem {
-                                Label("终端", systemImage: "terminal")
+                                Label(L("终端"), systemImage: "terminal")
                             }
                             .tag(3)
 
                         FileBrowserView(host: host, controller: controller)
                             .tabItem {
-                                Label("文件", systemImage: "folder")
+                                Label(L("文件"), systemImage: "folder")
                             }
                             .tag(4)
                     }
                 } else {
-                    ProgressView("准备连接…")
+                    ProgressView(L("准备连接…"))
                 }
             } else {
-                ContentUnavailableView("服务器不存在", systemImage: "questionmark.circle")
+                ContentUnavailableView(L("服务器不存在"), systemImage: "questionmark.circle")
             }
         }
         .navigationTitle(hostName)
@@ -63,13 +63,13 @@ struct HostHomeView: View {
                             await controller?.connect()
                         }
                     } label: {
-                        Label("重新连接", systemImage: "arrow.clockwise")
+                        Label(L("重新连接"), systemImage: "arrow.clockwise")
                     }
 
                     Button(role: .destructive) {
                         showingDisconnect = true
                     } label: {
-                        Label("断开连接", systemImage: "xmark.circle")
+                        Label(L("断开连接"), systemImage: "xmark.circle")
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -77,14 +77,14 @@ struct HostHomeView: View {
             }
         }
         .confirmationDialog(
-            "断开 SSH 连接？",
+            L("断开 SSH 连接？"),
             isPresented: $showingDisconnect,
             titleVisibility: .visible
         ) {
-            Button("断开", role: .destructive) {
+            Button(L("断开"), role: .destructive) {
                 Task { await controller?.disconnect() }
             }
-            Button("取消", role: .cancel) {}
+            Button(L("取消"), role: .cancel) {}
         }
         .onAppear {
             guard let host = store.host(id: hostID) else { return }
@@ -109,6 +109,6 @@ struct HostHomeView: View {
 
     private var hostName: String {
         let name = store.host(id: hostID)?.name ?? ""
-        return name.isEmpty ? "服务器" : name
+        return name.isEmpty ? L("未命名服务器") : name
     }
 }

@@ -12,8 +12,8 @@ struct CustomCommandView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("命令") {
-                    TextField("例如：docker ps", text: $command, axis: .vertical)
+                Section(L("命令")) {
+                    TextField(L("例如：docker ps"), text: $command, axis: .vertical)
                         .lineLimit(3...10)
                         .font(.body.monospaced())
                         .textInputAutocapitalization(.never)
@@ -28,7 +28,7 @@ struct CustomCommandView: View {
                             if isRunning {
                                 ProgressView()
                             }
-                            Text(isRunning ? "正在执行…" : "运行")
+                            Text(isRunning ? L("正在执行…") : L("运行"))
                         }
                     }
                     .disabled(command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isRunning)
@@ -43,10 +43,10 @@ struct CustomCommandView: View {
                 }
 
                 if let result {
-                    Section("结果") {
+                    Section(L("结果")) {
                         CommandResultSummary(result: result)
                         if result.combinedOutput.isEmpty {
-                            Text("（无输出）")
+                            Text(L("（无输出）"))
                                 .font(.caption.monospaced())
                         } else {
                             Text(sanitize(result.combinedOutput))
@@ -56,11 +56,11 @@ struct CustomCommandView: View {
                     }
                 }
             }
-            .navigationTitle("自定义命令")
+            .navigationTitle(L("自定义命令"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") {
+                    Button(L("关闭")) {
                         dismiss()
                     }
                 }

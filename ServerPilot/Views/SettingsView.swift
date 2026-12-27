@@ -6,67 +6,83 @@ struct SettingsView: View {
     @Environment(ConnectionPool.self) private var pool
 
     @State private var appKeyPublic = ""
-    @AppStorage("statusPollingInterval") private var pollingInterval: Double = 30
+    @AppStorage("statusPollingInterval") private var pollingInterval: Double = 5
+    @Bindable private var languageStore = LanguageStore.shared
 
     var body: some View {
         NavigationStack {
             List {
-                Section("App 密钥") {
-                    Text(appKeyPublic.isEmpty ? "正在生成…" : appKeyPublic)
+                Section(L("App 密钥")) {
+                    Text(appKeyPublic.isEmpty ? L("正在生成…") : appKeyPublic)
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
-                    Button("复制公钥") {
+                    Button(L("复制公钥")) {
                         UIPasteboard.general.string = appKeyPublic
                     }
                     .disabled(appKeyPublic.isEmpty)
-                    Text("密钥只保存在本机钥匙串。把公钥加入服务器的 ~/.ssh/authorized_keys 后，可在编辑服务器时选择「App 密钥」。")
+                    Text(L("密钥只保存在本机钥匙串。把公钥加入服务器的 ~/.ssh/authorized_keys 后，可在编辑服务器时选择「App 密钥」。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
-                Section {
-                    Picker("轮询周期", selection: $pollingInterval) {
-                        Text("关闭").tag(0.0)
-                        Text("15 秒").tag(15.0)
-                        Text("30 秒").tag(30.0)
-                        Text("60 秒").tag(60.0)
-                        Text("120 秒").tag(120.0)
+                Section(L("语言")) {
+                    Picker(L("语言"), selection: $languageStore.language) {
+                        ForEach(AppLanguage.allCases) { language in
+                            Text(language.title).tag(language)
+                        }
                     }
-                } header: {
-                    Text("状态轮询")
-                } footer: {
-                    Text("仅在状态页可见时轮询；切换到其他标签或进入后台会停止。")
+                    .pickerStyle(.segmented)
                 }
 
-                Section("连接") {
-                    Button("断开所有 SSH 连接", role: .destructive) {
+                Section {
+                    Picker(L("轮询周期"), selection: $pollingInterval) {
+                        Text(L("关闭轮询")).tag(0.0)
+                        Text(L("2 秒")).tag(2.0)
+                        Text(L("5 秒")).tag(5.0)
+                        Text(L("10 秒")).tag(10.0)
+                        Text(L("15 秒")).tag(15.0)
+                        Text(L("30 秒")).tag(30.0)
+                        Text(L("60 秒")).tag(60.0)
+                        Text(L("120 秒")).tag(120.0)
+                    }
+                } header: {
+                    Text(L("状态轮询"))
+                } footer: {
+                    Text(L("仅在首页或状态页可见时轮询；切换到其他页面或进入后台会停止。"))
+                }
+
+                Section(L("连接管理")) {
+                    Button(L("断开所有 SSH 连接"), role: .destructive) {
                         pool.disconnectAll()
                     }
                 }
 
-                Section("关于") {
-                    LabeledContent("版本") {
+                Section(L("关于")) {
+                    LabeledContent(L("版本")) {
                         Text(version)
                     }
-                    LabeledContent("构建") {
+                    LabeledContent(L("构建")) {
                         Text(build)
                     }
-                    Text("ServerPilot 通过 SSH 连接服务器，密码和私钥只保存在本机钥匙串。")
+                    Text(L("ServerPilot 通过 SSH 连接服务器，密码和私钥只保存在本机钥匙串。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("设置")
+            .navigationTitle(L("设置"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") {
+                    Button(L("完成")) {
                         dismiss()
                     }
                 }
             }
             .onAppear {
                 appKeyPublic = (try? AppKey.publicKeyString()) ?? ""
+            }
+            .onChange(of: languageStore.language) { _, newValue in
+                UserDefaults.standard.set(newValue.rawValue, forKey: "appLanguage")
             }
         }
     }

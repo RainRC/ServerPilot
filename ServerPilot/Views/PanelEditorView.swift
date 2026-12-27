@@ -15,7 +15,7 @@ struct PanelEditorView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("面板") {
+                Section(L("面板")) {
                     ForEach($panels) { $panel in
                         NavigationLink {
                             PanelFormView(panel: $panel)
@@ -35,27 +35,27 @@ struct PanelEditorView: View {
                     Button {
                         panels.append(
                             Panel(
-                                title: "新面板",
+                                title: L("新面板"),
                                 symbol: "rectangle.on.rectangle",
                                 mode: .publicPort(port: 80, path: "/")
                             )
                         )
                     } label: {
-                        Label("添加面板", systemImage: "plus")
+                        Label(L("添加面板"), systemImage: "plus")
                     }
                 }
             }
-            .navigationTitle("编辑面板")
+            .navigationTitle(L("编辑面板"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") {
+                    Button(L("取消")) {
                         dismiss()
                     }
                 }
                 ToolbarItemGroup(placement: .confirmationAction) {
                     EditButton()
-                    Button("保存") {
+                    Button(L("保存")) {
                         save()
                     }
                     .fontWeight(.semibold)
@@ -106,7 +106,7 @@ struct PanelFormView: View {
 
     @Binding var panel: Panel
     var onApply: (Panel) -> Void = { _ in }
-    var navigationTitle: String = "面板"
+    var navigationTitle: String = L("面板设置")
 
     @State private var title: String
     @State private var symbol: String
@@ -114,6 +114,7 @@ struct PanelFormView: View {
     @State private var port: Int
     @State private var path: String
     @State private var urlString: String
+    @State private var tokenCommand: String
 
     enum Mode: String, CaseIterable, Identifiable {
         case publicPort
@@ -124,9 +125,9 @@ struct PanelFormView: View {
 
         var title: String {
             switch self {
-            case .publicPort: return "公网"
-            case .tunnel: return "SSH 隧道"
-            case .customURL: return "自定义 URL"
+            case .publicPort: return L("公网")
+            case .tunnel: return L("SSH 隧道")
+            case .customURL: return L("自定义 URL")
             }
         }
     }
@@ -134,7 +135,7 @@ struct PanelFormView: View {
     init(
         panel: Binding<Panel>,
         onApply: @escaping (Panel) -> Void = { _ in },
-        navigationTitle: String = "面板"
+        navigationTitle: String = L("面板设置")
     ) {
         _panel = panel
         self.onApply = onApply
@@ -143,6 +144,7 @@ struct PanelFormView: View {
         _title = State(initialValue: value.title)
         _symbol = State(initialValue: value.symbol)
         _path = State(initialValue: value.path)
+        _tokenCommand = State(initialValue: value.tokenCommand ?? "")
         switch value.mode {
         case .publicPort(let port, _):
             _mode = State(initialValue: .publicPort)
@@ -161,20 +163,20 @@ struct PanelFormView: View {
 
     var body: some View {
         Form {
-            Section("基本") {
-                TextField("标题", text: $title)
-                TextField("图标（SF Symbol）", text: $symbol)
+            Section(L("基本")) {
+                TextField(L("标题"), text: $title)
+                TextField(L("图标（SF Symbol）"), text: $symbol)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 HStack {
-                    Text("图标预览")
+                    Text(L("图标预览"))
                     Spacer()
                     Image(systemName: symbol.isEmpty ? "rectangle.on.rectangle" : symbol)
                 }
             }
 
-            Section("访问方式") {
-                Picker("方式", selection: $mode) {
+            Section(L("访问方式")) {
+                Picker(L("方式"), selection: $mode) {
                     ForEach(Mode.allCases) { item in
                         Text(item.title).tag(item)
                     }
@@ -182,54 +184,63 @@ struct PanelFormView: View {
                 .pickerStyle(.menu)
 
                 if mode == .customURL {
-                    TextField("URL", text: $urlString)
+                    TextField(L("URL"), text: $urlString)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
 
                     if !isValidURL {
-                        Text("请输入有效的 http/https URL")
+                        Text(L("请输入有效的 http/https URL"))
                             .font(.caption)
                             .foregroundStyle(.red)
                     }
 
-                    Text("例如：http://example.com:8080/panel/")
+                    Text(L("例如：http://example.com:8080/panel/"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    TextField("端口", value: $port, format: .number)
+                    TextField(L("端口"), value: $port, format: .number)
                         .keyboardType(.numberPad)
 
-                    TextField("路径（可含 ?token=...）", text: $path)
+                    TextField(L("路径（可含 ?token=...）"), text: $path)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
 
                     if mode == .publicPort {
-                        Text("使用服务器地址 + 端口 + 路径。")
+                        Text(L("使用服务器地址 + 端口 + 路径。"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("地址：http://<服务器地址>:\(port)\(PresetImporter.normalizedPath(path))")
+                        Text(L("地址：http://<服务器地址>:%d%@", port, PresetImporter.normalizedPath(path)))
                             .font(.caption.monospaced())
                             .foregroundStyle(.secondary)
                     } else {
-                        Text("通过 SSH 转发到服务器上的 127.0.0.1:端口 + 路径。")
+                        Text(L("通过 SSH 转发到服务器上的 127.0.0.1:端口 + 路径。"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("目标：http://127.0.0.1:\(port)\(PresetImporter.normalizedPath(path))")
+                        Text(L("目标：http://127.0.0.1:%d%@", port, PresetImporter.normalizedPath(path)))
                             .font(.caption.monospaced())
                             .foregroundStyle(.secondary)
                     }
-                    Text("需要 token 时，可写 /webui?token=xxxx，打开面板会直接带上查询参数。")
+                    Text(L("需要 token 时，可写 /webui?token=xxxx，打开面板会直接带上查询参数。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+
+                TextField(L("动态地址命令（可选）"), text: $tokenCommand, axis: .vertical)
+                    .lineLimit(2...4)
+                    .font(.caption.monospaced())
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Text(L("打开面板前执行，输出中的第一个 http(s) URL 的 path/query 会用于面板地址；适合 token 每次启动都会变化的服务。"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("完成") {
+                Button(L("完成")) {
                     apply()
                     onApply(panel)
                     dismiss()
@@ -256,8 +267,10 @@ struct PanelFormView: View {
         let trimmedSymbol = symbol.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedPath = PresetImporter.normalizedPath(path)
 
-        panel.title = trimmedTitle.isEmpty ? "未命名面板" : trimmedTitle
+        let trimmedCommand = tokenCommand.trimmingCharacters(in: .whitespacesAndNewlines)
+        panel.title = trimmedTitle.isEmpty ? L("未命名面板") : trimmedTitle
         panel.symbol = trimmedSymbol.isEmpty ? "rectangle.on.rectangle" : trimmedSymbol
+        panel.tokenCommand = trimmedCommand.isEmpty ? nil : trimmedCommand
 
         switch mode {
         case .publicPort:
@@ -297,11 +310,11 @@ struct PanelEditSheet: View {
                 onApply: { edited in
                     save(edited)
                 },
-                navigationTitle: isNew ? "添加面板" : "编辑面板"
+                navigationTitle: isNew ? L("添加面板") : L("编辑面板")
             )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") {
+                    Button(L("取消")) {
                         dismiss()
                     }
                 }

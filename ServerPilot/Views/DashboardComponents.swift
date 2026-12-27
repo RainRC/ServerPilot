@@ -61,6 +61,7 @@ struct RingGauge<Content: View>: View {
                 .rotationEffect(.degrees(-90))
             content
         }
+        .animation(.easeInOut(duration: 0.8), value: fraction)
     }
 }
 
@@ -105,6 +106,8 @@ struct DualRingGauge<Content: View>: View {
                 .rotationEffect(.degrees(-90))
             content
         }
+        .animation(.easeInOut(duration: 0.8), value: firstFraction)
+        .animation(.easeInOut(duration: 0.8), value: secondFraction)
     }
 }
 
@@ -121,6 +124,8 @@ struct RingMetric: View {
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
+                    .contentTransition(.numericText())
+                    .animation(.easeInOut(duration: 0.5), value: value)
             }
             .frame(width: 66, height: 66)
             Text(title)
@@ -149,25 +154,31 @@ struct DualRingMetric: View {
                 firstColor: firstColor,
                 secondColor: secondColor
             ) {
-                VStack(spacing: 0) {
-                    Text(firstText)
-                        .foregroundStyle(firstColor)
-                    Text(secondText)
-                        .foregroundStyle(secondColor)
-                }
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
+                EmptyView()
             }
             .frame(width: 66, height: 66)
-            HStack(spacing: 4) {
-                Circle().fill(firstColor).frame(width: 5, height: 5)
-                Text(firstLabel)
-                Circle().fill(secondColor).frame(width: 5, height: 5)
-                Text(secondLabel)
+            VStack(spacing: 2) {
+                HStack(spacing: 3) {
+                    Circle().fill(firstColor).frame(width: 4, height: 4)
+                    Text(firstLabel)
+                    Text(firstText)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(.easeInOut(duration: 0.5), value: firstText)
+                }
+                HStack(spacing: 3) {
+                    Circle().fill(secondColor).frame(width: 4, height: 4)
+                    Text(secondLabel)
+                    Text(secondText)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(.easeInOut(duration: 0.5), value: secondText)
+                }
             }
-            .font(.caption2.weight(.semibold))
+            .font(.caption2)
             .foregroundStyle(.secondary)
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
     }
@@ -196,6 +207,7 @@ struct HistoryBars: View {
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
+                .animation(.easeInOut(duration: 0.5), value: values)
             }
             .frame(height: 28)
             Text(label)
@@ -226,6 +238,7 @@ struct VerticalBar: View {
                         .fill(color)
                         .frame(height: max(2, geo.size.height * CGFloat(min(1, max(0, fraction)))))
                 }
+                .animation(.easeInOut(duration: 0.6), value: fraction)
             }
             .frame(width: 32, height: 46)
             Text(label)
@@ -247,6 +260,8 @@ struct RateMetric: View {
                 .foregroundStyle(color)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                .contentTransition(.numericText())
+                .animation(.easeInOut(duration: 0.5), value: value)
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -264,6 +279,8 @@ struct CPUStat: View {
         VStack(spacing: 2) {
             Text("\(Int(value.rounded()))%")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
+                .contentTransition(.numericText())
+                .animation(.easeInOut(duration: 0.5), value: value)
             HStack(spacing: 3) {
                 Circle().fill(color).frame(width: 4, height: 4)
                 Text(label)
@@ -291,6 +308,7 @@ struct LoadBar: View {
                         .fill(color)
                         .frame(height: max(2, geo.size.height * CGFloat(min(1, max(0, value / max(1, maxValue))))))
                 }
+                .animation(.easeInOut(duration: 0.6), value: value)
             }
             .frame(width: 24, height: 46)
             Text(label)
@@ -311,6 +329,8 @@ struct MemoryStat: View {
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                .contentTransition(.numericText())
+                .animation(.easeInOut(duration: 0.5), value: value)
             HStack(spacing: 3) {
                 Circle().fill(color).frame(width: 4, height: 4)
                 Text(label)
@@ -330,6 +350,8 @@ struct NetworkStat: View {
         VStack(spacing: 2) {
             Text(value)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
+                .contentTransition(.numericText())
+                .animation(.easeInOut(duration: 0.5), value: value)
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -388,6 +410,7 @@ struct DiskBar: View {
                     .fill(color)
                     .frame(width: max(0, geo.size.width * CGFloat(min(1, max(0, fraction)))))
             }
+            .animation(.easeInOut(duration: 0.6), value: fraction)
         }
         .frame(height: 10)
     }

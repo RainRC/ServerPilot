@@ -13,58 +13,61 @@ struct HostListView: View {
     @State private var showingImportURL = false
     @State private var importMessage: String?
     @State private var showingImportMessage = false
+    @State private var isVisible = false
+    @AppStorage("statusPollingInterval") private var pollingInterval: Double = 5
 
     var body: some View {
         NavigationStack {
-            List {
-                if let error = store.lastError {
-                    Section {
-                        Label(error, systemImage: "exclamationmark.triangle")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let error = store.lastError {
+                        Label(L(error), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
                             .font(.footnote)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                }
 
-                if store.hosts.isEmpty {
-                    Section {
+                    if store.hosts.isEmpty {
                         ContentUnavailableView {
-                            Label("还没有服务器", systemImage: "server.rack")
+                            Label(L("还没有服务器"), systemImage: "server.rack")
                         } description: {
-                            Text("添加一台服务器，或导入预设。预设不包含密码。")
+                            Text(L("添加一台服务器，或导入预设。预设不包含密码。"))
                         } actions: {
-                            Button("添加服务器") {
+                            Button(L("添加服务器")) {
                                 showingAdd = true
                             }
                             .buttonStyle(.borderedProminent)
                         }
-                    }
-                    .listRowBackground(Color.clear)
-                } else {
-                    Section {
-                        ForEach(store.hosts) { host in
-                            HostRow(host: host)
-                                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 60)
+                    } else {
+                        LazyVStack(spacing: 16) {
+                            ForEach(store.hosts) { host in
+                                NavigationLink(value: host.id) {
+                                    HostCard(host: host, controller: pool.controller(for: host))
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
                                     Button {
                                         editingHost = host
                                     } label: {
-                                        Label("编辑", systemImage: "pencil")
+                                        Label(L("编辑"), systemImage: "pencil")
                                     }
-                                    .tint(.blue)
-                                }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button(role: .destructive) {
-                                        pool.remove(hostID: host.id)
-                                        WebViewStore.shared.removeAll(forHost: host.id)
-                                        store.delete(host)
+                                        delete(host)
                                     } label: {
-                                        Label("删除", systemImage: "trash")
+                                        Label(L("删除"), systemImage: "trash")
                                     }
                                 }
+                            }
                         }
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
-            .navigationTitle("服务器")
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle(L("服务器"))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -72,28 +75,31 @@ struct HostListView: View {
                     } label: {
                         Image(systemName: "gearshape")
                     }
+                    .accessibilityLabel(L("设置"))
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Menu {
                         Button {
                             showingImportFile = true
                         } label: {
-                            Label("从文件导入预设", systemImage: "doc")
+                            Label(L("从文件导入预设"), systemImage: "doc")
                         }
                         Button {
                             showingImportURL = true
                         } label: {
-                            Label("从 URL 导入预设", systemImage: "link")
+                            Label(L("从 URL 导入预设"), systemImage: "link")
                         }
                     } label: {
                         Image(systemName: "square.and.arrow.down")
                     }
+                    .accessibilityLabel(L("导入预设"))
 
                     Button {
                         showingAdd = true
                     } label: {
                         Image(systemName: "plus")
                     }
+                    .accessibilityLabel(L("添加服务器"))
                 }
             }
             .navigationDestination(for: UUID.self) { id in
@@ -118,12 +124,50 @@ struct HostListView: View {
             ) { result in
                 handleImportResult(result)
             }
-            .alert("导入预设", isPresented: $showingImportMessage) {
-                Button("好") {}
+            .alert(L("导入预设"), isPresented: $showingImportMessage) {
+                Button(L("好")) {}
             } message: {
                 Text(importMessage ?? "")
             }
+            .onAppear {
+                isVisible = true
+            }
+            .onDisappear {
+                isVisible = false
+            }
+            .task(id: "\(pollingInterval)-\(isVisible)") {
+                await pollHosts()
+            }
         }
+    }
+
+    @MainActor
+    private func pollHosts() async {
+        guard isVisible, pollingInterval > 0 else { return }
+        let interval = Int(pollingInterval)
+        while !Task.isCancelled {
+            if !isVisible { return }
+            await refreshAllHosts()
+            try? await Task.sleep(for: .seconds(Double(interval)))
+        }
+    }
+
+    @MainActor
+    private func refreshAllHosts() async {
+        for host in store.hosts {
+            let controller = pool.controller(for: host)
+            if case .connected = controller.state {
+                await controller.refresh()
+            } else {
+                await controller.connectIfNeeded()
+            }
+        }
+    }
+
+    private func delete(_ host: Host) {
+        pool.remove(hostID: host.id)
+        WebViewStore.shared.removeAll(forHost: host.id)
+        store.delete(host)
     }
 
     private func handleImportResult(_ result: Result<[URL], Error>) {
@@ -141,9 +185,9 @@ struct HostListView: View {
                 let hosts = try PresetImporter.decode(data)
                 let count = store.mergePresetHosts(hosts)
                 if let error = store.lastError {
-                    importMessage = error
+                    importMessage = L(error)
                 } else {
-                    importMessage = "已导入 \(count) 台服务器。请在编辑中填写密码。"
+                    importMessage = L("已导入 %d 台服务器。请在编辑中填写密码。", count)
                 }
             } catch {
                 importMessage = error.localizedDescription
@@ -153,54 +197,6 @@ struct HostListView: View {
         case .failure(let error):
             importMessage = error.localizedDescription
             showingImportMessage = true
-        }
-    }
-}
-
-struct HostRow: View {
-    let host: Host
-
-    @State private var revealed = false
-
-    var body: some View {
-        HStack(spacing: 12) {
-            NavigationLink(value: host.id) {
-                HStack(spacing: 12) {
-                    Image(systemName: "server.rack")
-                        .font(.title3)
-                        .foregroundStyle(.white)
-                        .frame(width: 42, height: 42)
-                        .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 11))
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(host.name.isEmpty ? "未命名服务器" : host.name)
-                            .font(.headline)
-                            .lineLimit(1)
-                        PrivacyText(
-                            text: "\(host.username)@\(host.hostname):\(host.port)",
-                            revealed: revealed,
-                            mask: "\(host.username)@\(MaskedHost.mask(host.hostname)):\(host.port)",
-                            font: .caption.monospaced(),
-                            lineLimit: 1
-                        )
-                    }
-
-                    Spacer()
-                }
-                .padding(.vertical, 4)
-            }
-
-            Button {
-                revealed.toggle()
-            } label: {
-                Image(systemName: revealed ? "eye.slash" : "eye")
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(revealed ? "隐藏完整地址" : "显示完整地址")
-        }
-        .onAppear {
-            revealed = false
         }
     }
 }

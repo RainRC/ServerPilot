@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Foundation
 
 struct PanelView: View {
     let panel: Panel
@@ -41,7 +42,7 @@ struct PanelView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                    Button("重试") {
+                    Button(L("重试")) {
                         attempt += 1
                     }
                     .buttonStyle(.borderedProminent)
@@ -50,7 +51,7 @@ struct PanelView: View {
             } else {
                 VStack(spacing: 12) {
                     ProgressView()
-                    Text("正在建立 SSH 隧道…")
+                    Text(L("正在建立 SSH 隧道…"))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -63,28 +64,28 @@ struct PanelView: View {
                     Button {
                         web.goBack()
                     } label: {
-                        Label("后退", systemImage: "chevron.backward")
+                        Label(L("后退"), systemImage: "chevron.backward")
                     }
                     .disabled(!web.canGoBack)
 
                     Button {
                         web.goForward()
                     } label: {
-                        Label("前进", systemImage: "chevron.forward")
+                        Label(L("前进"), systemImage: "chevron.forward")
                     }
                     .disabled(!web.canGoForward)
 
                     Button {
                         web.reload()
                     } label: {
-                        Label("刷新", systemImage: "arrow.clockwise")
+                        Label(L("刷新"), systemImage: "arrow.clockwise")
                     }
 
                     if let url {
                         Button {
                             UIPasteboard.general.string = url.absoluteString
                         } label: {
-                            Label("复制地址", systemImage: "link")
+                            Label(L("复制地址"), systemImage: "link")
                         }
                     }
                 } label: {
@@ -103,10 +104,15 @@ struct PanelView: View {
 
         switch panel.mode {
         case .publicPort:
-            if let target = panel.url(host: host, localPort: nil) {
-                url = target
-            } else {
-                errorMessage = "无法生成面板地址，请检查服务器地址。"
+            do {
+                let dynamicPath = try await resolveDynamicPath()
+                if let target = panel.url(host: host, localPort: nil, pathOverride: dynamicPath) {
+                    url = target
+                } else {
+                    errorMessage = L("无法生成面板地址，请检查服务器地址。")
+                }
+            } catch {
+                errorMessage = error.localizedDescription
             }
 
         case .tunnel:
@@ -117,8 +123,16 @@ struct PanelView: View {
                 if Task.isCancelled {
                     return
                 }
-                guard let target = panel.url(host: host, localPort: newForward.localPort) else {
-                    errorMessage = "无法生成隧道地址。"
+                let dynamicPath = try await resolveDynamicPath()
+                if Task.isCancelled {
+                    return
+                }
+                guard let target = panel.url(
+                    host: host,
+                    localPort: newForward.localPort,
+                    pathOverride: dynamicPath
+                ) else {
+                    errorMessage = L("无法生成隧道地址。")
                     return
                 }
                 url = target
@@ -127,10 +141,66 @@ struct PanelView: View {
             }
 
         case .customURL:
-            if let target = panel.url(host: host, localPort: nil) {
-                url = target
-            } else {
-                errorMessage = "自定义 URL 无效，请编辑面板。"
+            do {
+                let dynamicPath = try await resolveDynamicPath()
+                if let target = panel.url(host: host, localPort: nil, pathOverride: dynamicPath) {
+                    url = target
+                } else {
+                    errorMessage = L("自定义 URL 无效，请编辑面板。")
+                }
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func resolveDynamicPath() async throws -> String? {
+        guard let rawCommand = panel.tokenCommand?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !rawCommand.isEmpty else {
+            return nil
+        }
+
+        let result = try await controller.run(rawCommand, timeout: 15)
+        if result.timedOut {
+            throw DynamicURLError.timeout
+        }
+        let text = result.stdout + "\n" + result.stderr
+        guard let urlString = firstURL(in: text),
+              let url = URL(string: urlString) else {
+            throw DynamicURLError.noURL
+        }
+
+        var components = URLComponents()
+        components.path = url.path
+        components.query = url.query
+        return components.string ?? url.path
+    }
+
+    private func firstURL(in text: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: "https?://[^\\s]+") else {
+            return nil
+        }
+        let ns = text as NSString
+        guard let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else {
+            return nil
+        }
+        var value = ns.substring(with: match.range)
+        while let last = value.last, ",.;)]".contains(last) {
+            value.removeLast()
+        }
+        return value
+    }
+
+    private enum DynamicURLError: LocalizedError {
+        case timeout
+        case noURL
+
+        var errorDescription: String? {
+            switch self {
+            case .timeout:
+                return L("运行动态地址命令超时。")
+            case .noURL:
+                return L("无法从命令输出解析动态地址。")
             }
         }
     }
@@ -143,7 +213,7 @@ struct PanelView: View {
             Text(sanitize(message))
                 .font(.footnote)
                 .multilineTextAlignment(.center)
-            Button("重试") {
+            Button(L("重试")) {
                 web.reload()
             }
         }

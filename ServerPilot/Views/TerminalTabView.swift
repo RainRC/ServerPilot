@@ -94,7 +94,7 @@ struct TerminalTabView: View {
                         )
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("关闭") {
+                        Button(L("关闭")) {
                             Task { await model.close() }
                         }
                         .font(.caption)
@@ -109,13 +109,13 @@ struct TerminalTabView: View {
                         }
                 }
             } else if model.isStarting {
-                ProgressView("正在打开终端…")
+                ProgressView(L("正在打开终端…"))
             } else {
                 VStack(spacing: 16) {
                     Image(systemName: "terminal")
                         .font(.largeTitle)
                         .foregroundStyle(.secondary)
-                    Text(model.isClosed ? "终端已断开" : "SSH 终端")
+                    Text(model.isClosed ? L("终端已断开") : L("SSH 终端"))
                         .font(.headline)
                     if let error = model.errorMessage {
                         Text(sanitize(error))
@@ -124,7 +124,7 @@ struct TerminalTabView: View {
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)
                     }
-                    Button("连接终端") {
+                    Button(L("连接终端")) {
                         Task { await model.start(controller: controller) }
                     }
                     .buttonStyle(.borderedProminent)

@@ -10,31 +10,31 @@ struct PanelsView: View {
     var body: some View {
         Group {
             if host.panels.isEmpty {
-                ContentUnavailableView {
-                    Label("没有面板", systemImage: "rectangle.on.rectangle")
-                } description: {
-                    Text("点右上角「+」添加面板。")
-                } actions: {
-                    Button("添加面板") {
+                        ContentUnavailableView {
+                            Label(L("没有面板"), systemImage: "rectangle.on.rectangle")
+                        } description: {
+                            Text(L("点右上角「+」添加面板。"))
+                        } actions: {
+                            Button(L("添加面板")) {
                         activeSheet = .add
                     }
                     .buttonStyle(.borderedProminent)
                 }
             } else {
                 List {
-                    Section("应用面板") {
+                    Section(L("应用面板")) {
                         ForEach(host.panels) { panel in
                             PanelRow(panel: panel, host: host, controller: controller)
                                 .contextMenu {
                                     Button {
                                         activeSheet = .edit(panel)
                                     } label: {
-                                        Label("编辑名称和地址", systemImage: "pencil")
+                                        Label(L("编辑名称和地址"), systemImage: "pencil")
                                     }
                                     Button(role: .destructive) {
                                         delete(panel)
                                     } label: {
-                                        Label("删除", systemImage: "trash")
+                                        Label(L("删除"), systemImage: "trash")
                                     }
                                 }
                         }
@@ -44,7 +44,7 @@ struct PanelsView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("编辑") {
+                Button(L("编辑")) {
                     activeSheet = .editor
                 }
                 Button {
@@ -52,7 +52,7 @@ struct PanelsView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("添加面板")
+                .accessibilityLabel(L("添加面板"))
             }
         }
         .sheet(item: $activeSheet) { sheet in
@@ -61,7 +61,7 @@ struct PanelsView: View {
                 PanelEditSheet(
                     hostID: host.id,
                     panel: Panel(
-                        title: "新面板",
+                        title: L("新面板"),
                         symbol: "rectangle.on.rectangle",
                         mode: .publicPort(port: 80, path: "/")
                     ),
@@ -151,7 +151,7 @@ struct PanelRow: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(revealed ? "隐藏面板地址" : "显示面板地址")
+                .accessibilityLabel(revealed ? L("隐藏面板地址") : L("显示面板地址"))
             }
         }
         .onAppear {

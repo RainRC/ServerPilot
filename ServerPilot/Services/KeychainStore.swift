@@ -7,7 +7,7 @@ enum KeychainError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unexpectedStatus(let status):
-            return "钥匙串操作失败（\(status)）"
+            return L("钥匙串操作失败（%d）", status)
         }
     }
 }

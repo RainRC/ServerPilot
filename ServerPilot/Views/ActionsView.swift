@@ -35,14 +35,14 @@ struct ActionsView: View {
                 Button {
                     showingCustom = true
                 } label: {
-                    Label("运行自定义命令", systemImage: "terminal")
+                    Label(L("运行自定义命令"), systemImage: "terminal")
                 }
             } footer: {
-                Text("命令以 \(host.username)@\(MaskedHost.mask(host.hostname)) 身份执行。危险操作请先确认。")
+                Text(L("命令以 %@ 身份执行。危险操作请先确认。", "\(host.username)@\(MaskedHost.mask(host.hostname))"))
             }
         }
         .confirmationDialog(
-            pendingAction.map { "执行「\($0.title)」？" } ?? "确认执行？",
+            pendingAction.map { L("执行「%@」？", $0.title) } ?? L("确认执行？"),
             isPresented: Binding(
                 get: { pendingAction != nil },
                 set: { if !$0 { pendingAction = nil } }
@@ -51,13 +51,13 @@ struct ActionsView: View {
             presenting: pendingAction
         ) { action in
             Button(
-                action.kind == .normal ? "执行" : "确认执行",
+                action.kind == .normal ? L("执行") : L("确认执行"),
                 role: action.kind == .normal ? nil : .destructive
             ) {
                 runningAction = action
                 pendingAction = nil
             }
-            Button("取消", role: .cancel) {
+            Button(L("取消"), role: .cancel) {
                 pendingAction = nil
             }
         } message: { action in

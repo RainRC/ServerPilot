@@ -20,7 +20,7 @@ struct FileBrowserView: View {
                     Button {
                         currentPath = parent
                     } label: {
-                        Label("上一级", systemImage: "arrow.up")
+                        Label(L("上一级"), systemImage: "arrow.up")
                     }
                     .buttonStyle(.plain)
                 }
@@ -28,15 +28,15 @@ struct FileBrowserView: View {
                 if isLoading && entries.isEmpty {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("正在读取…")
+                        Text(L("正在读取…"))
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 if let errorMessage {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle")
+                    Label(L(errorMessage), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
-                    Button("重试") {
+                    Button(L("重试")) {
                         reloadToken += 1
                     }
                 }
@@ -61,7 +61,7 @@ struct FileBrowserView: View {
                     .textCase(nil)
             } footer: {
                 if isLoading && !entries.isEmpty {
-                    Text("正在刷新…")
+                    Text(L("正在刷新…"))
                 }
             }
         }
@@ -79,14 +79,14 @@ struct FileBrowserView: View {
                 } label: {
                     Image(systemName: "house")
                 }
-                .accessibilityLabel("主目录")
+                .accessibilityLabel(L("主目录"))
 
                 Button {
                     reloadToken += 1
                 } label: {
                     Image(systemName: "arrow.clockwise")
                 }
-                .accessibilityLabel("刷新")
+                .accessibilityLabel(L("刷新"))
             }
         }
         .sheet(item: $selectedFile) { entry in
@@ -205,20 +205,20 @@ struct FilePreviewView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if isLoading {
-                        ProgressView("正在读取文件…")
+                        ProgressView(L("正在读取文件…"))
                     } else if let errorMessage {
-                        Label(errorMessage, systemImage: "exclamationmark.triangle")
+                        Label(L(errorMessage), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
                     } else if isBinary {
-                        Label("二进制文件，暂不支持预览。", systemImage: "doc.questionmark")
+                        Label(L("二进制文件，暂不支持预览。"), systemImage: "doc.questionmark")
                             .foregroundStyle(.secondary)
                     } else if let content {
                         if fileSize > Int64(FileBrowserScript.previewLimit) || isTruncated {
-                            Text("文件大小 \(ByteCountFormatter.string(fromByteCount: fileSize, countStyle: .file))，仅显示前 256 KB。")
+                            Text(L("文件大小 %@，仅显示前 256 KB。", ByteCountFormatter.string(fromByteCount: fileSize, countStyle: .file)))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        Text(content.isEmpty ? "（空文件）" : content)
+                        Text(content.isEmpty ? L("（空文件）") : content)
                             .font(.caption.monospaced())
                             .textSelection(.enabled)
                     }
@@ -234,12 +234,12 @@ struct FilePreviewView: View {
                         Button {
                             UIPasteboard.general.string = content
                         } label: {
-                            Label("复制", systemImage: "doc.on.doc")
+                            Label(L("复制"), systemImage: "doc.on.doc")
                         }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") {
+                    Button(L("完成")) {
                         dismiss()
                     }
                 }

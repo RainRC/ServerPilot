@@ -122,7 +122,7 @@ final class ConnectionController {
             )
             status = parsed
             if result.timedOut {
-                lastError = "状态探针超时，显示的是不完整数据。"
+                lastError = L("状态探针超时，显示的是不完整数据。")
             } else {
                 lastError = nil
             }
@@ -205,7 +205,7 @@ final class ConnectionController {
         if case .connected = state, let connection {
             return connection
         }
-        throw SSHError.connectionFailed(lastError ?? "无法连接服务器")
+        throw SSHError.connectionFailed(lastError ?? L("无法连接服务器"))
     }
 
     private func loadCredential() throws -> SSHCredential {
@@ -227,7 +227,7 @@ final class ConnectionController {
         let old = connection
         connection = nil
         state = .disconnected
-        lastError = "连接已断开"
+        lastError = L("连接已断开")
         clearForwards()
         if let old {
             Task { await old.close() }

@@ -4,7 +4,7 @@ struct DashboardView: View {
     let controller: ConnectionController
 
     @State private var showingRaw = false
-    @AppStorage("statusPollingInterval") private var pollingInterval: Double = 30
+    @AppStorage("statusPollingInterval") private var pollingInterval: Double = 5
     @State private var history: [DashboardSample] = []
 
     var body: some View {
@@ -29,7 +29,7 @@ struct DashboardView: View {
                     containersCard(status)
                     checksCard(status)
                 } else if controller.state == .connected {
-                    ProgressView("正在读取状态…")
+                    ProgressView(L("正在读取状态…"))
                         .padding(.top, 40)
                 }
 
@@ -62,7 +62,7 @@ struct DashboardView: View {
         }
         .sheet(isPresented: $showingRaw) {
             RawOutputView(
-                title: "原始探针输出",
+                title: L("原始探针输出"),
                 output: controller.status?.rawOutput ?? "",
                 stderr: controller.status?.stderr ?? "",
                 hostname: controller.host.hostname,
@@ -90,7 +90,7 @@ struct DashboardView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Overview")
+            Text(L("概览"))
                 .font(.largeTitle.bold())
             Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
                 .font(.subheadline.weight(.semibold))
@@ -139,7 +139,7 @@ struct DashboardView: View {
     }
 
     private var connectionCard: some View {
-        InfoCard("连接", systemImage: "network") {
+        InfoCard(L("连接状态"), systemImage: "network") {
             HStack(spacing: 12) {
                 StatusDot(color: stateColor, size: 12)
 
@@ -160,7 +160,7 @@ struct DashboardView: View {
                     }
                     if let fingerprint = controller.hostKeyFingerprint {
                         HStack(spacing: 4) {
-                            Text("主机密钥")
+                            Text(L("主机密钥"))
                             PrivacyRevealText(
                                 text: fingerprint,
                                 mask: "SHA256:******",
@@ -179,13 +179,13 @@ struct DashboardView: View {
                 if case .connecting = controller.state {
                     ProgressView()
                 } else if case .connected = controller.state {
-                    Button("刷新") {
+                    Button(L("刷新")) {
                         Task { await controller.refresh() }
                     }
                     .buttonStyle(.bordered)
                     .disabled(controller.isRefreshing)
                 } else {
-                    Button("连接") {
+                    Button(L("连接")) {
                         Task { await controller.connect() }
                     }
                     .buttonStyle(.borderedProminent)
@@ -195,7 +195,7 @@ struct DashboardView: View {
     }
 
     private func warningsCard(_ status: ServerStatus) -> some View {
-        InfoCard("日志告警", systemImage: "exclamationmark.triangle.fill") {
+        InfoCard(L("日志告警"), systemImage: "exclamationmark.triangle.fill") {
             VStack(spacing: 8) {
                 ForEach(status.warnings) { warning in
                     HStack(spacing: 10) {
@@ -212,15 +212,15 @@ struct DashboardView: View {
     private func overviewCard(_ status: ServerStatus) -> some View {
         DashboardCard {
             VStack(spacing: 18) {
-                HStack(spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
                     RingMetric(
-                        title: "CPU",
+                        title: L("CPU"),
                         value: "\(Int(status.cpuPercent.rounded()))%",
                         fraction: status.cpuPercent / 100,
                         color: .green
                     )
                     RingMetric(
-                        title: "MEM",
+                        title: L("内存"),
                         value: "\(Int((status.memoryUsedPercent * 100).rounded()))%",
                         fraction: status.memoryUsedPercent,
                         color: .pink
@@ -250,7 +250,7 @@ struct DashboardView: View {
                 Divider()
 
                 HStack(alignment: .bottom, spacing: 8) {
-                    HistoryBars(values: history.map(\.cpu), label: "5 MIN")
+                    HistoryBars(values: history.map(\.cpu), label: L("5 分钟"))
                         .frame(maxWidth: .infinity)
                     VerticalBar(fraction: status.swapUsedPercent, color: .orange, label: "SWAP")
                         .frame(width: 38)
@@ -286,7 +286,7 @@ struct DashboardView: View {
     }
 
     private func cpuCard(_ status: ServerStatus) -> some View {
-        InfoCard("CPU", systemImage: "cpu") {
+        InfoCard(L("CPU"), systemImage: "cpu") {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -304,12 +304,14 @@ struct DashboardView: View {
                     }
                 }
 
-                HistoryBars(values: history.map(\.cpu), label: "5 MIN")
+                HistoryBars(values: history.map(\.cpu), label: L("5 分钟"))
 
                 HStack(spacing: 6) {
                     Text("\(Int(status.cpuPercent.rounded()))%")
                         .font(.title2.bold())
                         .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(.easeInOut(duration: 0.5), value: status.cpuPercent)
                     CPUStat(label: "USER", value: status.cpuUser, color: .red)
                     CPUStat(label: "SYS", value: status.cpuSystem, color: .orange)
                     CPUStat(label: "IOWAIT", value: status.cpuIowait, color: .purple)
@@ -321,13 +323,13 @@ struct DashboardView: View {
     }
 
     private func memoryCard(_ status: ServerStatus) -> some View {
-        InfoCard("MEMORY", systemImage: "memorychip") {
+        InfoCard(L("内存"), systemImage: "memorychip") {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(ServerStatus.formatKB(status.memTotalKB))
                             .font(.title2.bold())
-                        Text("物理内存")
+                        Text(L("物理内存"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -356,7 +358,7 @@ struct DashboardView: View {
     }
 
     private func networkCard(_ status: ServerStatus) -> some View {
-        InfoCard("NETWORK", systemImage: "wifi") {
+        InfoCard(L("网络"), systemImage: "wifi") {
             if let iface = primaryNetwork {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 8) {
@@ -399,21 +401,13 @@ struct DashboardView: View {
                             firstColor: .cyan,
                             secondColor: .green
                         ) {
-                            VStack(spacing: 0) {
-                                Text(ServerStatus.formatBytes(Double(iface.txBytes)))
-                                    .foregroundStyle(.cyan)
-                                Text(ServerStatus.formatBytes(Double(iface.rxBytes)))
-                                    .foregroundStyle(.green)
-                            }
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .minimumScaleFactor(0.5)
-                            .lineLimit(1)
+                            EmptyView()
                         }
                         .frame(width: 64, height: 64)
                     }
                 }
             } else {
-                Text("没有网络接口信息")
+                Text(L("没有网络接口信息"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -421,11 +415,11 @@ struct DashboardView: View {
     }
 
     private func diskCard(_ status: ServerStatus) -> some View {
-        InfoCard("DISK", systemImage: "internaldrive") {
+        InfoCard(L("磁盘"), systemImage: "internaldrive") {
             VStack(alignment: .leading, spacing: 14) {
                 if let root = status.diskDevices.first(where: { $0.isRoot }) {
                     HStack {
-                        Text("根目录")
+                        Text(L("根目录"))
                             .font(.headline)
                         Spacer()
                         Text("\(ServerStatus.formatKB(root.usedKB)) / \(ServerStatus.formatKB(root.sizeKB))")
@@ -436,7 +430,7 @@ struct DashboardView: View {
 
                 let devices = Array(status.diskDevices.prefix(6))
                 if devices.isEmpty {
-                    Text("没有磁盘信息")
+                    Text(L("没有磁盘信息"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
@@ -448,7 +442,7 @@ struct DashboardView: View {
                 }
 
                 if status.diskDevices.count > devices.count {
-                    Text("还有 \(status.diskDevices.count - devices.count) 个挂载点未显示")
+                    Text(L("还有 %d 个挂载点未显示", status.diskDevices.count - devices.count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -468,9 +462,9 @@ struct DashboardView: View {
     }
 
     private func servicesCard(_ status: ServerStatus) -> some View {
-        InfoCard("服务", systemImage: "gearshape.2") {
+        InfoCard(L("服务"), systemImage: "gearshape.2") {
             if status.services.isEmpty {
-                Text("没有服务信息")
+                Text(L("没有服务信息"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
@@ -492,9 +486,9 @@ struct DashboardView: View {
     }
 
     private func containersCard(_ status: ServerStatus) -> some View {
-        InfoCard("Docker 容器", systemImage: "shippingbox") {
+        InfoCard(L("Docker 容器"), systemImage: "shippingbox") {
             if status.containers.isEmpty {
-                Text("没有容器信息")
+                Text(L("没有容器信息"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
@@ -524,9 +518,9 @@ struct DashboardView: View {
     }
 
     private func checksCard(_ status: ServerStatus) -> some View {
-        InfoCard("健康检查", systemImage: "heart.text.square") {
+        InfoCard(L("健康检查"), systemImage: "heart.text.square") {
             if status.checks.isEmpty {
-                Text("没有健康检查")
+                Text(L("没有健康检查"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
@@ -550,19 +544,19 @@ struct DashboardView: View {
     private func rawOutputButton(_ status: ServerStatus) -> some View {
         VStack(spacing: 10) {
             if let exitCode = status.exitCode, exitCode != 0 {
-                Label("探针退出码 \(exitCode)", systemImage: "exclamationmark.triangle")
+                Label(L("探针退出码 %d", exitCode), systemImage: "exclamationmark.triangle")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
             if status.timedOut {
-                Label("探针超时", systemImage: "clock")
+                Label(L("探针超时"), systemImage: "clock")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
             Button {
                 showingRaw = true
             } label: {
-                Label("查看原始输出", systemImage: "doc.text")
+                Label(L("查看原始输出"), systemImage: "doc.text")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
@@ -618,10 +612,10 @@ struct DashboardView: View {
 
     private var stateTitle: String {
         switch controller.state {
-        case .connected: return "已连接"
-        case .connecting: return "连接中…"
-        case .failed: return "连接失败"
-        case .disconnected: return "未连接"
+        case .connected: return L("已连接")
+        case .connecting: return L("连接中…")
+        case .failed: return L("连接失败")
+        case .disconnected: return L("未连接")
         }
     }
 }

@@ -20,23 +20,23 @@ enum SSHError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .missingPassword:
-            return "未找到该服务器的密码，请在编辑服务器中重新填写。"
+            return L("未找到该服务器的密码，请在编辑服务器中重新填写。")
         case .missingKey:
-            return "App 密钥不存在，请重新生成或改用密码登录。"
+            return L("App 密钥不存在，请重新生成或改用密码登录。")
         case .hostKeyMismatch(let expected, let actual):
-            return "主机密钥不匹配。\n期望：\(expected)\n实际：\(actual)\n如果确认服务器已重装，请删除该服务器后重新添加。"
+            return L("主机密钥不匹配。\n期望：%@\n实际：%@\n如果确认服务器已重装，请删除该服务器后重新添加。", expected, actual)
         case .authenticationFailed:
-            return "SSH 认证失败，请检查用户名、密码或密钥。"
+            return L("SSH 认证失败，请检查用户名、密码或密钥。")
         case .connectionClosed:
-            return "SSH 连接已关闭。"
+            return L("SSH 连接已关闭。")
         case .connectionFailed(let message):
             return message
         case .timeout:
-            return "操作超时。"
+            return L("操作超时。")
         case .invalidChannel:
-            return "无法创建 SSH 通道。"
+            return L("无法创建 SSH 通道。")
         case .commandFailed(let exitCode, let stderr):
-            return "命令退出码 \(exitCode)：\(stderr)"
+            return L("命令退出码 %d：%@", exitCode, stderr)
         }
     }
 }

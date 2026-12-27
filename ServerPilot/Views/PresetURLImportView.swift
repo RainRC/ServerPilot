@@ -14,7 +14,7 @@ struct PresetURLImportView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("预设 URL") {
+                Section(L("预设 URL")) {
                     TextField("https://example.com/preset.json", text: $urlString)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -27,29 +27,29 @@ struct PresetURLImportView: View {
                             if isLoading {
                                 ProgressView()
                             }
-                            Text(isLoading ? "正在导入…" : "导入")
+                            Text(isLoading ? L("正在导入…") : L("导入"))
                         }
                     }
                     .disabled(isLoading || urlString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
 
                 Section {
-                    Text("仅支持 HTTPS。预设文件不包含密码；导入后请在服务器编辑页填写密码。")
+                    Text(L("仅支持 HTTPS。预设文件不包含密码；导入后请在服务器编辑页填写密码。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("从 URL 导入")
+            .navigationTitle(L("从 URL 导入"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") {
+                    Button(L("关闭")) {
                         dismiss()
                     }
                 }
             }
-            .alert(isError ? "导入失败" : "导入完成", isPresented: $showingMessage) {
-                Button("好") {
+            .alert(isError ? L("导入失败") : L("导入完成"), isPresented: $showingMessage) {
+                Button(L("好")) {
                     if !isError {
                         dismiss()
                     }
@@ -81,10 +81,10 @@ struct PresetURLImportView: View {
             let hosts = try PresetImporter.decode(data)
             let count = store.mergePresetHosts(hosts)
             if let error = store.lastError {
-                message = error
+                message = L(error)
                 isError = true
             } else {
-                message = "已导入 \(count) 台服务器。请在编辑中填写密码。"
+                message = L("已导入 %d 台服务器。请在编辑中填写密码。", count)
                 isError = false
             }
             showingMessage = true

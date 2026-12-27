@@ -34,7 +34,7 @@ struct ActionRunnerView: View {
                     if isRunning {
                         HStack(spacing: 10) {
                             ProgressView()
-                            Text("正在执行…")
+                            Text(L("正在执行…"))
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.top, 8)
@@ -53,7 +53,7 @@ struct ActionRunnerView: View {
                         CommandResultSummary(result: result)
                         Group {
                             if result.combinedOutput.isEmpty {
-                                Text("（无输出）")
+                                Text(L("（无输出）"))
                                     .font(.caption.monospaced())
                             } else {
                                 Text(sanitize(result.combinedOutput))
@@ -71,7 +71,7 @@ struct ActionRunnerView: View {
                 }
                 .padding()
             }
-            .navigationTitle("执行结果")
+            .navigationTitle(L("执行结果"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -79,12 +79,12 @@ struct ActionRunnerView: View {
                         Button {
                             UIPasteboard.general.string = result.combinedOutput
                         } label: {
-                            Label("复制", systemImage: "doc.on.doc")
+                            Label(L("复制"), systemImage: "doc.on.doc")
                         }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") {
+                    Button(L("完成")) {
                         dismiss()
                     }
                 }
@@ -123,16 +123,16 @@ struct CommandResultSummary: View {
     var body: some View {
         HStack(spacing: 8) {
             if result.timedOut {
-                Label("超时", systemImage: "clock")
+                Label(L("超时"), systemImage: "clock")
                     .foregroundStyle(.orange)
             } else if let code = result.exitCode, code != 0 {
-                Label("退出码 \(code)", systemImage: "xmark.circle")
+                Label(L("退出码 %d", code), systemImage: "xmark.circle")
                     .foregroundStyle(.red)
             } else if let code = result.exitCode {
-                Label("退出码 \(code)", systemImage: "checkmark.circle")
+                Label(L("退出码 %d", code), systemImage: "checkmark.circle")
                     .foregroundStyle(.green)
             } else {
-                Label("未返回退出码", systemImage: "questionmark.circle")
+                Label(L("未返回退出码"), systemImage: "questionmark.circle")
                     .foregroundStyle(.orange)
             }
 
@@ -142,7 +142,7 @@ struct CommandResultSummary: View {
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
             if result.truncated {
-                Text("已截断")
+                Text(L("已截断"))
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
