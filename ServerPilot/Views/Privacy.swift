@@ -57,6 +57,7 @@ enum PrivacySanitizer {
 
         result = replaceIPv4(result)
         result = replaceFingerprints(result)
+        result = replaceQueryTokens(result)
         return result
     }
 
@@ -82,6 +83,14 @@ enum PrivacySanitizer {
         text.replacingOccurrences(
             of: "SHA256:[A-Za-z0-9+/=]+",
             with: "SHA256:******",
+            options: .regularExpression
+        )
+    }
+
+    private static func replaceQueryTokens(_ text: String) -> String {
+        text.replacingOccurrences(
+            of: "(?i)([?&](?:token|key|apikey|api_key|password|passwd|secret)=)[^&\\s]+",
+            with: "$1******",
             options: .regularExpression
         )
     }

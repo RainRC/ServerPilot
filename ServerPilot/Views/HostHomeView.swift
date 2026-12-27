@@ -38,6 +38,12 @@ struct HostHomeView: View {
                                 Label("终端", systemImage: "terminal")
                             }
                             .tag(3)
+
+                        FileBrowserView(host: host, controller: controller)
+                            .tabItem {
+                                Label("文件", systemImage: "folder")
+                            }
+                            .tag(4)
                     }
                 } else {
                     ProgressView("准备连接…")

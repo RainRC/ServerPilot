@@ -131,10 +131,14 @@ final class ConnectionController {
         }
     }
 
-    func run(_ command: String, timeout: TimeInterval = 60) async throws -> CommandResult {
+    func run(
+        _ command: String,
+        timeout: TimeInterval = 60,
+        maxBytes: Int = 512 * 1024
+    ) async throws -> CommandResult {
         let conn = try await currentConnection()
         do {
-            return try await conn.exec(command, timeout: timeout)
+            return try await conn.exec(command, timeout: timeout, maxBytes: maxBytes)
         } catch {
             lastError = error.localizedDescription
             if case .connected = state {

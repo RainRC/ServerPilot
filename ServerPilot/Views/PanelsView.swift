@@ -13,10 +13,10 @@ struct PanelsView: View {
                 ContentUnavailableView {
                     Label("没有面板", systemImage: "rectangle.on.rectangle")
                 } description: {
-                    Text("点右上角「编辑」添加面板。")
+                    Text("点右上角「+」添加面板。")
                 } actions: {
                     Button("添加面板") {
-                        activeSheet = .editor
+                        activeSheet = .add
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -43,14 +43,30 @@ struct PanelsView: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("编辑") {
                     activeSheet = .editor
                 }
+                Button {
+                    activeSheet = .add
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("添加面板")
             }
         }
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
+            case .add:
+                PanelEditSheet(
+                    hostID: host.id,
+                    panel: Panel(
+                        title: "新面板",
+                        symbol: "rectangle.on.rectangle",
+                        mode: .publicPort(port: 80, path: "/")
+                    ),
+                    isNew: true
+                )
             case .editor:
                 PanelEditorView(host: host)
             case .edit(let panel):
@@ -68,11 +84,14 @@ struct PanelsView: View {
 }
 
 enum PanelSheet: Identifiable {
+    case add
     case editor
     case edit(Panel)
 
     var id: String {
         switch self {
+        case .add:
+            return "add"
         case .editor:
             return "editor"
         case .edit(let panel):

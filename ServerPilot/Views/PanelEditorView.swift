@@ -106,6 +106,7 @@ struct PanelFormView: View {
 
     @Binding var panel: Panel
     var onApply: (Panel) -> Void = { _ in }
+    var navigationTitle: String = "面板"
 
     @State private var title: String
     @State private var symbol: String
@@ -130,9 +131,14 @@ struct PanelFormView: View {
         }
     }
 
-    init(panel: Binding<Panel>, onApply: @escaping (Panel) -> Void = { _ in }) {
+    init(
+        panel: Binding<Panel>,
+        onApply: @escaping (Panel) -> Void = { _ in },
+        navigationTitle: String = "面板"
+    ) {
         _panel = panel
         self.onApply = onApply
+        self.navigationTitle = navigationTitle
         let value = panel.wrappedValue
         _title = State(initialValue: value.title)
         _symbol = State(initialValue: value.symbol)
@@ -194,7 +200,7 @@ struct PanelFormView: View {
                     TextField("端口", value: $port, format: .number)
                         .keyboardType(.numberPad)
 
-                    TextField("路径", text: $path)
+                    TextField("路径（可含 ?token=...）", text: $path)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
 
@@ -213,10 +219,13 @@ struct PanelFormView: View {
                             .font(.caption.monospaced())
                             .foregroundStyle(.secondary)
                     }
+                    Text("需要 token 时，可写 /webui?token=xxxx，打开面板会直接带上查询参数。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
-        .navigationTitle("面板")
+        .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -269,21 +278,27 @@ struct PanelFormView: View {
 
 struct PanelEditSheet: View {
     let hostID: UUID
+    let isNew: Bool
 
     @Environment(HostStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var panel: Panel
 
-    init(hostID: UUID, panel: Panel) {
+    init(hostID: UUID, panel: Panel, isNew: Bool = false) {
         self.hostID = hostID
+        self.isNew = isNew
         _panel = State(initialValue: panel)
     }
 
     var body: some View {
         NavigationStack {
-            PanelFormView(panel: $panel) { edited in
-                save(edited)
-            }
+            PanelFormView(
+                panel: $panel,
+                onApply: { edited in
+                    save(edited)
+                },
+                navigationTitle: isNew ? "添加面板" : "编辑面板"
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") {
@@ -298,6 +313,8 @@ struct PanelEditSheet: View {
         guard var host = store.host(id: hostID) else { return }
         if let index = host.panels.firstIndex(where: { $0.id == edited.id }) {
             host.panels[index] = edited
+        } else {
+            host.panels.append(edited)
         }
         store.update(host)
     }

@@ -93,13 +93,18 @@ struct Panel: Identifiable, Codable, Hashable {
         }
     }
 
+    private var pathWithoutQuery: String {
+        let parts = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+        return String(parts[0])
+    }
+
     var modeDescription: String {
         switch mode {
-        case .publicPort(let port, let path):
-            return "公网 :\(port)\(path)"
-        case .tunnel(let port, let path):
-            return "SSH 隧道 → 127.0.0.1:\(port)\(path)"
-        case .customURL(let value):
+        case .publicPort(let port, _):
+            return "公网 :\(port)\(pathWithoutQuery)"
+        case .tunnel(let port, _):
+            return "SSH 隧道 → 127.0.0.1:\(port)\(pathWithoutQuery)"
+        case .customURL:
             return "自定义 URL"
         }
     }
@@ -111,12 +116,12 @@ struct Panel: Identifiable, Codable, Hashable {
         case .publicPort(let port, let path):
             components.host = host.hostname
             components.port = port
-            components.path = path
+            applyPath(path, to: &components)
         case .tunnel(_, let path):
             guard let localPort else { return nil }
             components.host = "127.0.0.1"
             components.port = localPort
-            components.path = path
+            applyPath(path, to: &components)
         case .customURL(let value):
             return URL(string: value)
         }
@@ -130,7 +135,14 @@ struct Panel: Identifiable, Codable, Hashable {
         case .tunnel(let port, _):
             return "SSH 隧道 → 127.0.0.1:\(port)"
         case .customURL(let value):
-            return value
+            guard let url = URL(string: value), let host = url.host else {
+                return value
+            }
+            var components = URLComponents()
+            components.scheme = url.scheme
+            components.host = host
+            components.port = url.port
+            return components.string ?? value
         }
     }
 
@@ -144,7 +156,23 @@ struct Panel: Identifiable, Codable, Hashable {
             guard let url = URL(string: value), let host = url.host else {
                 return value
             }
-            return value.replacingOccurrences(of: host, with: MaskedHost.mask(host))
+            var components = URLComponents()
+            components.scheme = url.scheme
+            components.host = MaskedHost.mask(host)
+            components.port = url.port
+            return components.string ?? value
+        }
+    }
+
+    private func applyPath(_ raw: String, to components: inout URLComponents) {
+        let parts = raw.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+        var pathPart = String(parts[0])
+        if !pathPart.hasPrefix("/") {
+            pathPart = "/" + pathPart
+        }
+        components.path = pathPart
+        if parts.count > 1 {
+            components.query = String(parts[1])
         }
     }
 
@@ -257,6 +285,47 @@ struct WarningItem: Identifiable, Equatable, Sendable {
     var id: String { "\(container)|\(kind)" }
 }
 
+struct DiskStatus: Identifiable, Equatable, Sendable {
+    var device: String
+    var mountPoint: String
+    var filesystem: String
+    var sizeKB: Int
+    var usedKB: Int
+    var availKB: Int
+    var usedPercent: Double
+    var isRoot: Bool
+
+    var id: String { "\(device)|\(mountPoint)" }
+}
+
+struct NetworkInterfaceStatus: Identifiable, Equatable, Sendable {
+    var name: String
+    var address: String
+    var rxBytes: Int64
+    var txBytes: Int64
+    var rxRate: Double
+    var txRate: Double
+    var rxPackets: Int64
+    var txPackets: Int64
+    var rxErrors: Int64
+    var txErrors: Int64
+    var rxDrops: Int64
+    var txDrops: Int64
+
+    var id: String { name }
+
+    var maskedAddress: String {
+        guard !address.isEmpty else { return "" }
+        let parts = address.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
+        let ip = String(parts[0])
+        let masked = MaskedHost.mask(ip)
+        if parts.count > 1 {
+            return "\(masked)/\(parts[1])"
+        }
+        return masked
+    }
+}
+
 struct ServerStatus: Equatable, Sendable {
     var capturedAt: Date = Date()
     var hostname: String = ""
@@ -266,15 +335,39 @@ struct ServerStatus: Equatable, Sendable {
     var load5: Double = 0
     var load15: Double = 0
     var cpuPercent: Double = 0
+    var cpuCores: Int = 0
+    var cpuUser: Double = 0
+    var cpuNice: Double = 0
+    var cpuSystem: Double = 0
+    var cpuIowait: Double = 0
+    var cpuIdle: Double = 0
+    var cpuSteal: Double = 0
     var memTotalKB: Int = 0
     var memFreeKB: Int = 0
     var memAvailableKB: Int = 0
+    var memCachedKB: Int = 0
+    var memBuffersKB: Int = 0
     var swapTotalKB: Int = 0
     var swapFreeKB: Int = 0
     var diskTotalKB: Int = 0
     var diskUsedKB: Int = 0
     var diskAvailKB: Int = 0
     var diskPercent: Int = 0
+    var diskDevices: [DiskStatus] = []
+    var diskReadBytesPerSec: Double = 0
+    var diskWriteBytesPerSec: Double = 0
+    var diskReadIOPS: Double = 0
+    var diskWriteIOPS: Double = 0
+    var diskReadWaitMS: Double = 0
+    var diskWriteWaitMS: Double = 0
+    var diskReadTotalBytes: Double = 0
+    var diskWriteTotalBytes: Double = 0
+    var network: [NetworkInterfaceStatus] = []
+    var networkRetrans: Int = 0
+    var networkActiveOpens: Int = 0
+    var networkPassiveOpens: Int = 0
+    var networkFailedAttempts: Int = 0
+    var osName: String = ""
     var services: [ServiceStatus] = []
     var containers: [ContainerStatus] = []
     var checks: [CheckStatus] = []
@@ -293,6 +386,10 @@ struct ServerStatus: Equatable, Sendable {
     var memoryUsedPercent: Double {
         guard memTotalKB > 0 else { return 0 }
         return min(1, max(0, Double(memoryUsedKB) / Double(memTotalKB)))
+    }
+
+    var pageCacheKB: Int {
+        max(0, memCachedKB + memBuffersKB)
     }
 
     var swapUsedKB: Int {
@@ -332,5 +429,13 @@ struct ServerStatus: Equatable, Sendable {
 
     static func formatKB(_ kb: Int) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(max(0, kb)) * 1024, countStyle: .file)
+    }
+
+    static func formatBytes(_ bytes: Double) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(max(0, bytes)), countStyle: .file)
+    }
+
+    static func formatRate(_ bytesPerSecond: Double) -> String {
+        formatBytes(bytesPerSecond) + "/s"
     }
 }
