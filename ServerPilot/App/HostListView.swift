@@ -20,6 +20,8 @@ struct HostListView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    header
+
                     if let error = store.lastError {
                         Label(L(error), systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
@@ -67,7 +69,7 @@ struct HostListView: View {
                 .padding(.vertical, 12)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle(L("服务器"))
+            .navigationTitle("")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -150,6 +152,17 @@ struct HostListView: View {
             await refreshAllHosts()
             try? await Task.sleep(for: .seconds(Double(interval)))
         }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(L("概览"))
+                .font(.largeTitle.bold())
+            Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @MainActor

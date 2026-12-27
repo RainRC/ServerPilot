@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-enum AppLanguage: String, CaseIterable, Identifiable {
+enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
     case chinese = "zh"
     case english = "en"
 
